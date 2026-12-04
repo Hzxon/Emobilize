@@ -27,6 +27,25 @@ class TaskTest {
     }
 
     @Test
+    fun deadlineRankSurvivesMalformedRangeEndTime() {
+        fun ranged(endTime: String) = Task(
+            1L, "Range", null, null, null,
+            range = DateRange("2026-12-01", "08:00", fixedToday.toString(), endTime),
+        )
+
+        listOf("9:00 PM", "ab:cd", "").forEach { deadlineRank(ranged(it), fixedToday) }
+        assertEquals(540, deadlineRank(ranged("9:00"), fixedToday))
+        assertEquals(540, deadlineRank(ranged("09:00"), fixedToday))
+    }
+
+    @Test
+    fun formatInputTimeReturnsInputWhenHourIsNotANumber() {
+        assertEquals("ab:cd", formatInputTime("ab:cd"))
+        assertEquals("", formatInputTime(""))
+        assertEquals("9 PM", formatInputTime("21:00"))
+    }
+
+    @Test
     fun isOverdueReturnsFalseForBadTime() {
         val today = LocalDate.now()
         val emptyTime = Task(1L, "Empty", null, today, "")
