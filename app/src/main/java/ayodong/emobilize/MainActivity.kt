@@ -11,11 +11,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ayodong.emobilize.core.di.LocalAppContainer
 import ayodong.emobilize.core.model.ThemeMode
 import ayodong.emobilize.core.navigation.AppNavHost
 import ayodong.emobilize.core.navigation.ShellViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val container by lazy { (application as EmobilizeApplication).container }
@@ -35,11 +40,17 @@ class MainActivity : ComponentActivity() {
             ColorDrawable(getColor(if (dark) R.color.shadcn_background_dark else R.color.shadcn_background)),
         )
         enableEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            container.appSettings.settings.value.notificationsEnabled &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Ask at launch and again whenever the user turns notifications on in Settings.
+            lifecycleScope.launch {
+                container.appSettings.settings.map { it.notificationsEnabled }.distinctUntilChanged()
+                    .filter { it }
+                    .collect {
+                        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+            }
         }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {

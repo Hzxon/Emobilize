@@ -47,7 +47,9 @@ private fun dueAt(task: Task): LocalDateTime? {
         return end.atTime(time(inputToHours(range.endTime)))
     }
     val date = task.date ?: return null
-    return date.atTime(task.time?.let { time(parseDisplayTime(it)) } ?: DefaultTime)
+    val text = task.time ?: return date.atTime(DefaultTime)
+    // A malformed time (e.g. synced from Supabase) gets no reminder instead of crashing the scheduler.
+    return runCatching { date.atTime(time(parseDisplayTime(text))) }.getOrNull()
 }
 
 private fun time(hours: Float): LocalTime = LocalTime.parse(hoursToInput(hours))
