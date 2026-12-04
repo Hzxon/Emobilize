@@ -63,4 +63,11 @@ class RemindersTest {
         val undated = Task(9, "Undated", null, null, reminder = ReminderOption.AtDeadline)
         assertTrue(upcomingReminders(board(done, past, none, undated, done = setOf(6L)), emptyMap(), now).isEmpty())
     }
+
+    @Test
+    fun malformedTimeYieldsNoReminder() {
+        val empty = Task(10, "Empty", null, today, "", reminder = ReminderOption.AtDeadline)
+        val junk = Task(11, "Junk", null, today, "abc", reminder = ReminderOption.AtDeadline)
+        assertTrue(upcomingReminders(board(empty, junk), emptyMap(), now).isEmpty())
+    }
 }
