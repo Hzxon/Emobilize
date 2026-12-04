@@ -152,6 +152,11 @@ fun parseDisplayTime(time: String): Float {
     return hours + m / 60f
 }
 
+private fun parseDisplayTimeOrNull(time: String?): Float? {
+    if (time.isNullOrBlank()) return null
+    return runCatching { parseDisplayTime(time) }.getOrNull()
+}
+
 fun formatInputTime(time: String): String {
     val pieces = time.split(":")
     val hh = pieces[0].toInt()
@@ -166,8 +171,7 @@ fun formatInputTime(time: String): String {
 }
 
 fun displayTimeToInput(time: String?): String {
-    if (time.isNullOrBlank()) return ""
-    val value = parseDisplayTime(time)
+    val value = parseDisplayTimeOrNull(time) ?: return ""
     val hours = value.toInt()
     val minutes = ((value - hours) * 60f).roundToInt()
     return "%02d:%02d".format(hours, minutes)
@@ -198,14 +202,15 @@ fun deadlineRank(task: Task, today: LocalDate = LocalDate.now()): Int {
         return dayDistance * 24 * 60 + endMinutes
     }
     val deadlineDate = task.date ?: return Int.MAX_VALUE
-    val minutes = task.time?.let { (parseDisplayTime(it) * 60f).roundToInt() } ?: (24 * 60)
+    val minutes = parseDisplayTimeOrNull(task.time)?.let { (it * 60f).roundToInt() } ?: (24 * 60)
     val dayDistance = abs(ChronoUnit.DAYS.between(today, deadlineDate)).toInt()
     return dayDistance * 24 * 60 + minutes
 }
 
 fun isOverdue(task: Task, nowHours: Float): Boolean {
-    if (task.filterKey() != FilterKey.Today || task.time.isNullOrBlank()) return false
-    return parseDisplayTime(task.time) < nowHours
+    if (task.filterKey() != FilterKey.Today) return false
+    val hours = parseDisplayTimeOrNull(task.time) ?: return false
+    return hours < nowHours
 }
 
 fun filteredTasks(
