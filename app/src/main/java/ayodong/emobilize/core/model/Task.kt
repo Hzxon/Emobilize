@@ -159,7 +159,7 @@ private fun parseDisplayTimeOrNull(time: String?): Float? {
 
 fun formatInputTime(time: String): String {
     val pieces = time.split(":")
-    val hh = pieces[0].toInt()
+    val hh = pieces[0].toIntOrNull() ?: return time
     val mm = pieces.getOrNull(1)?.toIntOrNull() ?: 0
     val suffix = if (hh >= 12) "PM" else "AM"
     val displayHour = when {
@@ -194,11 +194,7 @@ fun deadlineRank(task: Task, today: LocalDate = LocalDate.now()): Int {
     if (range != null) {
         val end = runCatching { LocalDate.parse(range.endDate) }.getOrNull() ?: return Int.MAX_VALUE
         val dayDistance = abs(ChronoUnit.DAYS.between(today, end)).toInt()
-        val endMinutes = if (range.endTime.length >= 5) {
-            range.endTime.substring(0, 2).toInt() * 60 + range.endTime.substring(3, 5).toInt()
-        } else {
-            24 * 60
-        }
+        val endMinutes = (inputToHours(range.endTime) * 60f).roundToInt()
         return dayDistance * 24 * 60 + endMinutes
     }
     val deadlineDate = task.date ?: return Int.MAX_VALUE
