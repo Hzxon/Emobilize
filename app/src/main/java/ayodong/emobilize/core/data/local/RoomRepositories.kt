@@ -36,7 +36,7 @@ class RoomCategoryRepository(
         if (deleted) store.write { deleteCategory(id, now()) }
     }
 
-    suspend fun reload() = replace(store.rows.lines(Category.defaults))
+    suspend fun reload() = replace(store.rows.liveCategories().map { Category(it.id, it.name, it.color, it.code) })
 
     private fun save(category: Category) {
         val row = category.toRow(now())
@@ -47,7 +47,7 @@ class RoomCategoryRepository(
 class RoomTaskRepository(
     private val store: LocalStore,
     private val categories: CategoryRepository,
-) : InMemoryTaskRepository(store.load { board(tasks(), categories.categories.value) }) {
+) : InMemoryTaskRepository(store.load { board(liveTasks(), categories.categories.value) }) {
 
     override fun add(task: Task) {
         super.add(task)
@@ -75,7 +75,7 @@ class RoomTaskRepository(
         moved.forEach(::save)
     }
 
-    suspend fun reload() = replace(board(store.rows.tasks(), categories.categories.value))
+    suspend fun reload() = replace(board(store.rows.liveTasks(), categories.categories.value))
 
     private fun save(id: Long) {
         val current = board.value
@@ -88,7 +88,7 @@ class RoomTaskRepository(
 class RoomScheduleRepository(
     private val store: LocalStore,
     private val categories: CategoryRepository,
-) : InMemoryScheduleRepository(store.load { schedule(blocks(), categories.categories.value) }) {
+) : InMemoryScheduleRepository(store.load { schedule(liveBlocks(), categories.categories.value) }) {
 
     override fun place(block: TimeBlock, date: LocalDate) {
         super.place(block, date)
@@ -106,7 +106,7 @@ class RoomScheduleRepository(
         moved.forEach(::save)
     }
 
-    suspend fun reload() = replace(schedule(store.rows.blocks(), categories.categories.value))
+    suspend fun reload() = replace(schedule(store.rows.liveBlocks(), categories.categories.value))
 
     private fun save(id: Long) {
         val (date, block) = blocks.value.firstNotNullOfOrNull { (date, list) ->
@@ -119,12 +119,11 @@ class RoomScheduleRepository(
 
 // Rows written by the first run get updatedAt 0, so any copy already on the server wins over them.
 private suspend fun RowDao.lines(seed: List<Category>): List<Category> {
-    if (categories().isEmpty()) saveCategories(seed.map { it.toRow(updatedAt = 0) })
-    return categories().filterNot { it.deleted }.sortedBy { it.id }.map { Category(it.id, it.name, it.color, it.code) }
+    if (categoryCount() == 0) saveCategories(seed.map { it.toRow(updatedAt = 0) })
+    return liveCategories().map { Category(it.id, it.name, it.color, it.code) }
 }
 
-private fun board(rows: List<TaskRow>, lines: List<Category>): TaskBoard {
-    val live = rows.filterNot { it.deleted }
+private fun board(live: List<TaskRow>, lines: List<Category>): TaskBoard {
     return TaskBoard(
         tasks = live.map { it.toTask(lines) },
         doneIds = live.filter { it.status == TaskStatus.Done.name }.map { it.id }.toSet(),
@@ -133,8 +132,8 @@ private fun board(rows: List<TaskRow>, lines: List<Category>): TaskBoard {
 }
 
 // A block always has a line; one whose line was deleted on another phone falls back to the first.
-private fun schedule(rows: List<BlockRow>, lines: List<Category>): Map<LocalDate, List<TimeBlock>> =
-    rows.filterNot { it.deleted }.groupBy({ LocalDate.parse(it.date) }) { row ->
+private fun schedule(live: List<BlockRow>, lines: List<Category>): Map<LocalDate, List<TimeBlock>> =
+    live.groupBy({ LocalDate.parse(it.date) }) { row ->
         TimeBlock(
             id = row.id,
             title = row.title,
