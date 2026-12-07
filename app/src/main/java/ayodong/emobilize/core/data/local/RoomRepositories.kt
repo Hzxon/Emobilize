@@ -36,7 +36,8 @@ class RoomCategoryRepository(
         if (deleted) store.write { deleteCategory(id, now()) }
     }
 
-    suspend fun reload() = replace(store.rows.liveCategories().map { Category(it.id, it.name, it.color, it.code) })
+    // A full resync can prune every line; lines() then seeds the defaults again, so the list is never empty.
+    suspend fun reload() = replace(store.rows.lines(Category.defaults))
 
     private fun save(category: Category) {
         val row = category.toRow(now())
