@@ -2,6 +2,7 @@ package ayodong.emobilize.feature.reminders.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +44,8 @@ fun ReminderScreen(
     tasks: List<Task>,
     doneIds: Set<Long>,
     notificationsEnabled: Boolean,
+    systemBlocked: Boolean,
+    onOpenSystemSettings: () -> Unit,
     onBack: () -> Unit,
     onMarkDone: (Long) -> Unit,
     onReschedule: (Long) -> Unit,
@@ -74,9 +78,28 @@ fun ReminderScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.text)
             }
             Text(
-                "Push Notification UI",
+                "Reminders",
                 modifier = Modifier.padding(start = 8.dp),
                 style = appStyle(24.sp, FontWeight.SemiBold, lineHeight = 32.sp),
+                color = palette.text,
+            )
+        }
+        if (notificationsEnabled && systemBlocked) {
+            // Android drops our notifications, so the reminders below would never fire.
+            Text(
+                "Android blocks notifications for Emobilize, so these reminders will not ring.",
+                modifier = Modifier.padding(top = 28.dp),
+                style = appStyle(15.sp, FontWeight.Medium),
+                color = palette.danger,
+            )
+            Text(
+                "ALLOW IN SETTINGS",
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .border(2.dp, palette.text)
+                    .clickable(role = Role.Button, onClick = onOpenSystemSettings)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                style = appStyle(13.sp, FontWeight.SemiBold),
                 color = palette.text,
             )
         }

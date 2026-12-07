@@ -14,6 +14,7 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -173,6 +174,11 @@ interface RowDao {
         purgeBlocks(cutoff)
         purgeCategories(cutoff)
     }
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM tasks WHERE dirty = 1) + (SELECT COUNT(*) FROM blocks WHERE dirty = 1)" +
+            " + (SELECT COUNT(*) FROM categories WHERE dirty = 1)",
+    )
+    fun pendingCount(): Flow<Int>
 
     @Upsert
     suspend fun saveTasks(rows: List<TaskRow>)

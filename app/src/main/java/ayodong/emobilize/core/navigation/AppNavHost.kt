@@ -1,6 +1,14 @@
 package ayodong.emobilize.core.navigation
 
+import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import ayodong.emobilize.core.sync.label
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -121,10 +129,24 @@ fun AppNavHost(shell: ShellViewModel) {
             dialog(AppRoute.Reminders, dialogProperties = overlayDialog) {
                 val viewModel: RemindersViewModel = viewModel(factory = RemindersModule.remindersViewModel(container))
                 val state by viewModel.uiState.collectAsState()
+                val context = LocalContext.current
+                // Checked again on resume, so coming back from system settings updates the notice.
+                var systemBlocked by remember { mutableStateOf(false) }
+                LifecycleResumeEffect(Unit) {
+                    systemBlocked = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+                    onPauseOrDispose {}
+                }
                 ReminderScreen(
                     tasks = state.tasks,
                     doneIds = state.doneIds,
                     notificationsEnabled = state.notificationsEnabled,
+                    systemBlocked = systemBlocked,
+                    onOpenSystemSettings = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                        )
+                    },
                     onBack = { navController.leave() },
                     onMarkDone = viewModel::markDone,
                     onReschedule = { taskId ->
@@ -139,6 +161,7 @@ fun AppNavHost(shell: ShellViewModel) {
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
                 val email = container.sync.email
+                val syncState by container.sync.state.collectAsState()
                 SettingsScreen(
                     appSettings = state.appSettings,
                     categories = state.categories,
@@ -146,6 +169,7 @@ fun AppNavHost(shell: ShellViewModel) {
                     onSave = viewModel::save,
                     onClose = { navController.leave() },
                     accountEmail = email,
+                    syncLabel = syncState.label(),
                     onAccount = {
                         scope.launch {
                             if (email == null || container.sync.signOut()) {

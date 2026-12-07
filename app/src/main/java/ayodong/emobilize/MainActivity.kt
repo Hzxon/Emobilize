@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,8 +26,12 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val container by lazy { (application as EmobilizeApplication).container }
 
-    // The answer needs no handling: the reminder receiver checks the permission before posting.
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    // The reminder receiver checks the permission before posting; a refusal only needs explaining.
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            Toast.makeText(this, "Reminders stay silent until notifications are allowed in Android settings", Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val dark = savedThemeIsDark()

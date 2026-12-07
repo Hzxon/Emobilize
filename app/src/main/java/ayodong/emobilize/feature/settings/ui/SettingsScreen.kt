@@ -79,6 +79,7 @@ fun SettingsScreen(
     onClose: () -> Unit,
     usage: Map<Long, LineUsage> = emptyMap(),
     accountEmail: String? = null,
+    syncLabel: String = "Saved on this phone only",
     onAccount: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
@@ -143,7 +144,7 @@ fun SettingsScreen(
                         Text(accountEmail ?: "Guest", style = appStyle(14.sp, FontWeight.SemiBold), color = palette.text)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            if (accountEmail != null) "Synced to the cloud" else "Saved on this phone only",
+                            syncLabel,
                             style = appStyle(12.sp),
                             color = palette.textMuted,
                         )
