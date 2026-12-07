@@ -1,0 +1,61 @@
+# Arsitektur Emobilize (UAS)
+
+Kondisi kode untuk UAS IF570. `PROJECT_REPORT.md` dan `README.txt` adalah laporan UTS dan menggambarkan versi in-memory.
+
+## Lapisan
+
+```
+UI (Compose, stateless)        feature/<x>/ui/*Screen.kt
+   │ state turun, event naik
+ViewModel                      feature/<x>/ui/*ViewModel.kt   satu StateFlow<UiState> per layar
+   │
+Repository (interface)         core/domain/Repositories.kt
+   │
+Repository (Room)              core/data/local/RoomRepositories.kt
+   ├── Local data source       core/data/local/EmobilizeDatabase.kt, LocalStore.kt   (Room)
+   └── Sync                    core/sync/SyncManager.kt
+          └── Remote data source  core/data/remote/RemoteDataSource.kt          (Supabase Postgrest)
+```
+
+- Arah data satu arah: Screen memanggil fungsi ViewModel, ViewModel memanggil repository, repository mengubah state dan menulis ke Room, lalu state baru mengalir kembali ke layar lewat `StateFlow`.
+- Satu `AppContainer` (`core/di`) membuat repository sekali. Tiap fitur membuat ViewModel-nya di `feature/<x>/di`.
+- Baris Room (`TaskRow`, `BlockRow`, `CategoryRow`) juga menjadi bentuk JSON tabel Supabase (`@Serializable`, `@SerialName`). Kolom kedua sisi sama, jadi DTO terpisah hanya akan menjadi salinan (aturan `AGENTS.md`). Kolom `dirty` ditandai `@Transient` sehingga tidak pernah dikirim.
+
+## Offline-first
+
+- Room adalah satu-satunya sumber kebenaran. Repository memuat Room saat aplikasi dibuka, dan setiap perubahan ditulis ke Room. Layar tidak pernah membaca langsung dari Supabase.
+- Semua CRUD (tugas, blok kalender, kategori) berjalan tanpa internet. Baris yang berubah ditandai `dirty = 1`; itulah antrean perubahan.
+- Hapus bersifat lunak (`deleted = true`) agar penghapusan juga sampai ke perangkat lain.
+
+## Sinkronisasi otomatis
+
+`SyncManager` menjalankan sync tanpa tombol manual:
+
+1. setelah login atau sesi dipulihkan,
+2. satu detik setelah rangkaian perubahan lokal (debounce),
+3. saat jaringan kembali (`ConnectivityManager.registerDefaultNetworkCallback`),
+4. setelah gagal, dicoba lagi 30 detik kemudian, lalu dua kali lipat sampai 8 menit, selama perangkat online.
+
+Setiap sync menarik baris milik pengguna, menyimpan salinan yang lebih baru, lalu mendorong baris `dirty` yang masih lebih baru dengan `upsert` pada kunci `(user_id, id)`.
+
+### Strategi konflik
+
+- **Last write wins per baris**, dibandingkan dengan `updated_at`. Hapus juga dihitung sebagai tulisan, jadi hapus yang lebih baru mengalahkan edit yang lebih lama, dan sebaliknya.
+- **Tidak ada duplikat**: id dibuat di perangkat (`System.currentTimeMillis()`), dan push memakai `upsert` pada `(user_id, id)`. Sync yang diulang menulis baris yang sama, bukan baris baru.
+- Keterbatasan: `updated_at` berasal dari jam perangkat. Jika jam dua ponsel berbeda jauh, ponsel dengan jam lebih maju akan menang.
+
+### Indikator status
+
+Header Tasks dan Calendar menampilkan `SYNCED`, `n PENDING`, `SYNCING`, `OFFLINE`, atau `RETRY` (`MainShell.SyncBadge`). Settings menampilkan kalimat lengkapnya. Mode tamu tidak menampilkan indikator karena datanya tidak pernah keluar dari ponsel.
+
+## Database online
+
+Supabase (Postgres + Auth). Skema dan aturan akses ada di `supabase/schema.sql`: row level security membatasi setiap baris ke `auth.uid()`. Aplikasi hanya memakai publishable key dari `local.properties` (tidak masuk git).
+
+## Fitur native: pengingat
+
+`ReminderScheduler` memasang alarm exact (`AlarmManager.setExactAndAllowWhileIdle`) untuk setiap tugas dan blok yang punya pengingat, dan `ReminderReceiver` memasang ulang alarm setelah reboot lalu menampilkan notifikasi.
+
+- Izin `POST_NOTIFICATIONS` diminta saat aplikasi dibuka dan saat notifikasi dinyalakan di Settings. Jika ditolak, muncul toast, dan layar Reminders menampilkan peringatan dengan tombol ke pengaturan Android.
+- Baterai: alarm dipasang ulang hanya untuk pengingat yang berubah, dan tidak ada layanan latar yang terus berjalan.
+- Android 12 tanpa izin exact alarm memakai alarm biasa yang bisa sedikit terlambat.
