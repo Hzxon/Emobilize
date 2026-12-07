@@ -36,13 +36,20 @@ Repository (Room)              core/data/local/RoomRepositories.kt
 3. saat jaringan kembali (`ConnectivityManager.registerDefaultNetworkCallback`),
 4. setelah gagal, dicoba lagi 30 detik kemudian, lalu dua kali lipat sampai 8 menit, selama perangkat online.
 
-Setiap sync menarik baris milik pengguna, menyimpan salinan yang lebih baru, lalu mendorong baris `dirty` yang masih lebih baru dengan `upsert` pada kunci `(user_id, id)`.
+Setiap sync (delta sync):
+
+1. menarik hanya baris yang berubah di server sejak sync terakhir. Cursor per tabel memakai `server_updated_at`, yang diisi trigger Postgres dengan jam server (`supabase/migrations/002_delta_sync_and_purge.sql`),
+2. menyimpan salinan server yang lebih baru,
+3. mendorong baris `dirty` yang masih lebih baru dengan `upsert` pada kunci `(user_id, id)`,
+4. menghapus permanen tombstone lokal yang sudah tersinkron dan lebih tua dari 60 hari.
+
+Jika sync terakhir lebih dari 60 hari lalu, atau akun di ponsel berganti, cursor direset dan sync menarik ulang seluruh tabel, sehingga tidak ada penghapusan yang terlewat.
 
 ### Strategi konflik
 
 - **Last write wins per baris**, dibandingkan dengan `updated_at`. Hapus juga dihitung sebagai tulisan, jadi hapus yang lebih baru mengalahkan edit yang lebih lama, dan sebaliknya.
 - **Tidak ada duplikat**: id dibuat di perangkat (`System.currentTimeMillis()`), dan push memakai `upsert` pada `(user_id, id)`. Sync yang diulang menulis baris yang sama, bukan baris baru.
-- Keterbatasan: `updated_at` berasal dari jam perangkat. Jika jam dua ponsel berbeda jauh, ponsel dengan jam lebih maju akan menang.
+- Keterbatasan: perbandingan konflik memakai `updated_at` dari jam perangkat, jadi jika jam dua ponsel berbeda jauh, ponsel dengan jam lebih maju akan menang. Jam server hanya dipakai untuk cursor, sehingga jam perangkat yang salah tidak membuat baris terlewat saat ditarik.
 
 ### Indikator status
 
