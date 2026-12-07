@@ -1,4 +1,6 @@
 # Emobilize — Mobile Task & Schedule Management
+
+> Laporan UTS. Versi UAS (Room, Supabase, sync otomatis, pengingat sistem) dijelaskan di `ARCHITECTURE.md`.
 ## Comprehensive Project Report & Architecture Analysis
 
 > Deskripsi fitur di bawah mengikuti cabang `tasks-radial-menu` sampai commit `93d523a`.

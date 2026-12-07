@@ -1,15 +1,20 @@
 package ayodong.emobilize.core.data.local
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -21,11 +26,16 @@ import kotlinx.serialization.Transient
 interface SyncedRow {
     val id: Long
     val updatedAt: Long
+    val serverUpdatedAt: Long
+    val deleted: Boolean
     val dirty: Boolean
 }
 
 @Serializable
-@Entity(tableName = "tasks")
+@Entity(
+    tableName = "tasks",
+    indices = [Index("deleted"), Index("dirty"), Index("updatedAt")],
+)
 data class TaskRow(
     @PrimaryKey override val id: Long,
     val name: String,
@@ -44,12 +54,18 @@ data class TaskRow(
     @SerialName("estimate_minutes") val estimateMinutes: Int?,
     val status: String,
     @SerialName("updated_at") override val updatedAt: Long,
-    val deleted: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    @SerialName("server_updated_at")
+    override val serverUpdatedAt: Long = 0L,
+    override val deleted: Boolean = false,
     @Transient override val dirty: Boolean = true,
 ) : SyncedRow
 
 @Serializable
-@Entity(tableName = "blocks")
+@Entity(
+    tableName = "blocks",
+    indices = [Index("deleted"), Index("dirty"), Index("updatedAt")],
+)
 data class BlockRow(
     @PrimaryKey override val id: Long,
     val date: String,
@@ -59,19 +75,28 @@ data class BlockRow(
     @SerialName("category_id") val categoryId: Long,
     val reminder: String,
     @SerialName("updated_at") override val updatedAt: Long,
-    val deleted: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    @SerialName("server_updated_at")
+    override val serverUpdatedAt: Long = 0L,
+    override val deleted: Boolean = false,
     @Transient override val dirty: Boolean = true,
 ) : SyncedRow
 
 @Serializable
-@Entity(tableName = "categories")
+@Entity(
+    tableName = "categories",
+    indices = [Index("deleted"), Index("dirty"), Index("updatedAt")],
+)
 data class CategoryRow(
     @PrimaryKey override val id: Long,
     val name: String,
     val color: Int,
     val code: String,
     @SerialName("updated_at") override val updatedAt: Long,
-    val deleted: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    @SerialName("server_updated_at")
+    override val serverUpdatedAt: Long = 0L,
+    override val deleted: Boolean = false,
     @Transient override val dirty: Boolean = true,
 ) : SyncedRow
 
@@ -85,6 +110,75 @@ interface RowDao {
 
     @Query("SELECT * FROM categories")
     suspend fun categories(): List<CategoryRow>
+
+    @Query("SELECT * FROM tasks WHERE deleted = 0")
+    suspend fun liveTasks(): List<TaskRow>
+
+    @Query("SELECT * FROM blocks WHERE deleted = 0")
+    suspend fun liveBlocks(): List<BlockRow>
+
+    @Query("SELECT * FROM categories WHERE deleted = 0 ORDER BY id ASC")
+    suspend fun liveCategories(): List<CategoryRow>
+
+    @Query("SELECT COUNT(*) FROM categories")
+    suspend fun categoryCount(): Int
+
+    @Query("SELECT * FROM tasks WHERE dirty = 1")
+    suspend fun dirtyTasks(): List<TaskRow>
+
+    @Query("SELECT * FROM blocks WHERE dirty = 1")
+    suspend fun dirtyBlocks(): List<BlockRow>
+
+    @Query("SELECT * FROM categories WHERE dirty = 1")
+    suspend fun dirtyCategories(): List<CategoryRow>
+
+    @Query("SELECT * FROM tasks WHERE id IN (:ids)")
+    suspend fun tasksByIds(ids: List<Long>): List<TaskRow>
+
+    @Query("SELECT * FROM blocks WHERE id IN (:ids)")
+    suspend fun blocksByIds(ids: List<Long>): List<BlockRow>
+
+    @Query("SELECT * FROM categories WHERE id IN (:ids)")
+    suspend fun categoriesByIds(ids: List<Long>): List<CategoryRow>
+
+    @Query("DELETE FROM tasks WHERE dirty = 0")
+    suspend fun clearCleanTasks()
+
+    @Query("DELETE FROM tasks WHERE dirty = 0 AND id NOT IN (:keepIds)")
+    suspend fun pruneCleanTasksNotIn(keepIds: List<Long>)
+
+    @Query("DELETE FROM blocks WHERE dirty = 0")
+    suspend fun clearCleanBlocks()
+
+    @Query("DELETE FROM blocks WHERE dirty = 0 AND id NOT IN (:keepIds)")
+    suspend fun pruneCleanBlocksNotIn(keepIds: List<Long>)
+
+    @Query("DELETE FROM categories WHERE dirty = 0")
+    suspend fun clearCleanCategories()
+
+    @Query("DELETE FROM categories WHERE dirty = 0 AND id NOT IN (:keepIds)")
+    suspend fun pruneCleanCategoriesNotIn(keepIds: List<Long>)
+
+    @Query("DELETE FROM tasks WHERE deleted = 1 AND dirty = 0 AND updatedAt < :cutoff")
+    suspend fun purgeTasks(cutoff: Long): Int
+
+    @Query("DELETE FROM blocks WHERE deleted = 1 AND dirty = 0 AND updatedAt < :cutoff")
+    suspend fun purgeBlocks(cutoff: Long): Int
+
+    @Query("DELETE FROM categories WHERE deleted = 1 AND dirty = 0 AND updatedAt < :cutoff")
+    suspend fun purgeCategories(cutoff: Long): Int
+
+    @Transaction
+    suspend fun purgeOldTombstones(cutoff: Long) {
+        purgeTasks(cutoff)
+        purgeBlocks(cutoff)
+        purgeCategories(cutoff)
+    }
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM tasks WHERE dirty = 1) + (SELECT COUNT(*) FROM blocks WHERE dirty = 1)" +
+            " + (SELECT COUNT(*) FROM categories WHERE dirty = 1)",
+    )
+    fun pendingCount(): Flow<Int>
 
     @Upsert
     suspend fun saveTasks(rows: List<TaskRow>)
@@ -121,12 +215,25 @@ interface RowDao {
     }
 }
 
-@Database(entities = [TaskRow::class, BlockRow::class, CategoryRow::class], version = 1)
+@Database(entities = [TaskRow::class, BlockRow::class, CategoryRow::class], version = 2)
 abstract class EmobilizeDatabase : RoomDatabase() {
     abstract fun rows(): RowDao
 
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (table in listOf("tasks", "blocks", "categories")) {
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `serverUpdatedAt` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_deleted` ON `$table` (`deleted`)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_dirty` ON `$table` (`dirty`)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_updatedAt` ON `$table` (`updatedAt`)")
+                }
+            }
+        }
+
         fun open(context: Context): EmobilizeDatabase =
-            Room.databaseBuilder(context, EmobilizeDatabase::class.java, "emobilize.db").build()
+            Room.databaseBuilder(context, EmobilizeDatabase::class.java, "emobilize.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }

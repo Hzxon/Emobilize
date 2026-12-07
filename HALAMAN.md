@@ -1,6 +1,6 @@
 # Halaman Emobilize
 
-Aplikasi Android (Kotlin, Jetpack Compose). Satu activity: `MainActivity` memasang `AppNavHost`. Data tugas, blok kalender, kategori, dan pengaturan tinggal di memori lewat repository. Data hilang saat proses aplikasi mati. Sampel awal ada di `core/data/SampleData.kt`.
+Aplikasi Android (Kotlin, Jetpack Compose). Satu activity: `MainActivity` memasang `AppNavHost`. Tugas, blok kalender, dan kategori disimpan di Room dan disinkronkan ke Supabase saat login; pengaturan di SharedPreferences. Lihat `ARCHITECTURE.md`. Layar pengingat berjudul `Reminders`.
 
 Teks antarmuka yang tampil ke pengguna berbahasa Inggris. Nama di bawah mengikuti teks itu.
 

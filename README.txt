@@ -1,5 +1,6 @@
 EMOBILIZE - Mobile Task & Schedule Management
 IF570L Lab Mobile Application Programming - Ujian Tengah Semester
+(Laporan UTS. Arsitektur versi UAS ada di ARCHITECTURE.md.)
 
 
 a. DESKRIPSI SINGKAT APLIKASI

@@ -40,6 +40,9 @@ Emobilize/
         model/       Task.kt, Calendar.kt, AppSettings.kt
         domain/      Repositories.kt   (TaskRepository, ScheduleRepository, CategoryRepository, AppSettingsRepository)
         data/        InMemory*Repository, Preferences*Repository, FakeRepositories.kt, SampleData.kt
+        data/local/  Room: EmobilizeDatabase.kt, LocalStore.kt, RoomRepositories.kt
+        data/remote/ RemoteDataSource.kt   (tabel Supabase)
+        sync/        SyncManager.kt   (sync otomatis, SyncState)
         di/          AppContainer.kt   (repository bersama saja)
         navigation/  AppRoute.kt, AppNavHost.kt, MainShell.kt, ShellViewModel.kt
         ui/theme/    Palette, Shadcn, Type, Metrics, Theme, EmobilizeLogo
@@ -96,7 +99,7 @@ Jangan menambah palet baru. Nilai token dijelaskan di `DESIGN.md`.
 
 ## Perilaku yang harus tetap
 
-Produk: aplikasi tugas dan kalender. Data di memori, hilang saat proses mati. Sampel di `core/data/SampleData.kt`.
+Produk: aplikasi tugas dan kalender. Data di Room (sumber kebenaran), disinkronkan ke Supabase oleh `core/sync/SyncManager.kt`. Arsitektur dan strategi konflik di `ARCHITECTURE.md`.
 
 Dua tab: Tasks (judul Departures) dan Calendar (judul Route map). Tidak ada bar navigasi. Tombol persegi mengambang di tengah bawah: ketuk untuk pindah tab, tahan atau seret untuk membuka radial menu. Ikon gear di header membuka Settings. Tema hanya diubah dari Settings.
 

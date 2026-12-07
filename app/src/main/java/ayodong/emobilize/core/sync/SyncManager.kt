@@ -1,6 +1,7 @@
 package ayodong.emobilize.core.sync
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
 import android.util.Log
@@ -9,28 +10,65 @@ import ayodong.emobilize.core.data.local.RoomCategoryRepository
 import ayodong.emobilize.core.data.local.RoomScheduleRepository
 import ayodong.emobilize.core.data.local.RoomTaskRepository
 import ayodong.emobilize.core.data.local.SyncedRow
+import ayodong.emobilize.core.data.remote.RemoteDataSource
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
-import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.jsonObject
+
+/** What the app shows about sync. pending counts rows changed on this phone and not yet pushed. */
+data class SyncState(
+    val signedIn: Boolean = false,
+    val online: Boolean = true,
+    val running: Boolean = false,
+    val failed: Boolean = false,
+    val pending: Int = 0,
+) {
+    val status: SyncStatus
+        get() = when {
+            !signedIn -> SyncStatus.LocalOnly
+            !online -> SyncStatus.Offline
+            running -> SyncStatus.Syncing
+            failed -> SyncStatus.Failed
+            pending > 0 -> SyncStatus.Pending
+            else -> SyncStatus.Synced
+        }
+}
+
+enum class SyncStatus { LocalOnly, Offline, Syncing, Failed, Pending, Synced }
+
+fun SyncState.label(): String = when (status) {
+    SyncStatus.LocalOnly -> "Saved on this phone only"
+    SyncStatus.Offline -> if (pending > 0) "Offline, $pending changes wait to sync" else "Offline, all changes synced"
+    SyncStatus.Syncing -> "Syncing"
+    SyncStatus.Failed -> "Sync failed, retrying soon"
+    SyncStatus.Pending -> "$pending changes wait to sync"
+    SyncStatus.Synced -> "All changes synced"
+}
 
 /**
  * Keeps Room and Supabase in step for the signed-in user. Room stays the source of truth, so the
  * app works offline; a sync runs after sign-in, on every local write, and when the network returns.
- * Each sync pulls the user's rows, keeps the newer copy of each row by updatedAt, then pushes
- * the local rows that are still newer. Without a signed-in user (guest mode) nothing leaves the phone.
+ * Each sync pulls the rows changed on the server since the last sync (a per-table cursor on
+ * server_updated_at), keeps the newer copy of each row by updatedAt, then pushes the dirty local
+ * rows that are still newer. Without a signed-in user (guest mode) nothing leaves the phone.
+ *
+ * Conflicts: last write wins per row, by updatedAt. A delete is a write too (deleted = true), so a
+ * newer delete beats an older edit and the other way round. Rows are keyed by (user_id, id) and
+ * pushed with upsert, so repeating a sync never duplicates a row. A failed sync retries with backoff.
  */
 @OptIn(FlowPreview::class)
 class SyncManager(
@@ -42,7 +80,16 @@ class SyncManager(
     private val schedule: RoomScheduleRepository,
 ) {
     private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private val json = Json { encodeDefaults = true }
+    private val prefs: SharedPreferences = context.getSharedPreferences(SyncPrefsName, Context.MODE_PRIVATE)
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val remote = client?.let(::RemoteDataSource)
+    private val _state = MutableStateFlow(SyncState(online = connectivity.activeNetwork != null))
+
+    // Room re-counts the unsynced rows whenever one of the three tables changes.
+    val state: StateFlow<SyncState> = combine(_state, store.rows.pendingCount()) { state, pending -> state.copy(pending = pending) }
+        .stateIn(store.scope, SharingStarted.Eagerly, _state.value)
+    private var failures = 0
+    private var retry: Job? = null
 
     /** Email of the signed-in user, or null in guest mode. */
     val email: String? get() = client?.auth?.currentUserOrNull()?.email
@@ -52,14 +99,28 @@ class SyncManager(
             store.onWrite = ::requestSync
             store.scope.launch {
                 // Batches a burst of edits into one sync.
-                requests.debounce(1_000).collect { runCatching { sync() }.onFailure { Log.w(Tag, "Sync failed", it) } }
+                requests.debounce(1_000).collect {
+                    _state.update { it.copy(running = true) }
+                    val ok = runCatching { sync() }.onFailure { Log.w(Tag, "Sync failed", it) }.isSuccess
+                    _state.update { it.copy(running = false, failed = !ok) }
+                    if (ok) failures = 0 else retryLater()
+                }
             }
             store.scope.launch {
-                client.auth.sessionStatus.collect { if (it is SessionStatus.Authenticated) requestSync() }
+                client.auth.sessionStatus.collect { status ->
+                    val signedIn = status is SessionStatus.Authenticated
+                    _state.update { it.copy(signedIn = signedIn) }
+                    if (signedIn) requestSync()
+                }
             }
-            context.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
+            connectivity.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
-                    override fun onAvailable(network: Network) = requestSync()
+                    override fun onAvailable(network: Network) {
+                        _state.update { it.copy(online = true) }
+                        requestSync()
+                    }
+
+                    override fun onLost(network: Network) = _state.update { it.copy(online = false) }
                 },
             )
         }
@@ -67,6 +128,16 @@ class SyncManager(
 
     fun requestSync() {
         requests.tryEmit(Unit)
+    }
+
+    // 30 s, then doubling up to 8 min. Offline, the network callback starts the next sync instead.
+    private fun retryLater() {
+        failures = minOf(failures + 1, 5)
+        retry?.cancel()
+        retry = store.scope.launch {
+            delay(30_000L shl (failures - 1))
+            if (_state.value.online) requestSync()
+        }
     }
 
     /** Waits for the saved session to load, so the first screen can skip sign-in. */
@@ -88,19 +159,75 @@ class SyncManager(
         runCatching { auth.signOut() }.onFailure { auth.clearSession() }
         store.lock.withLock {
             store.rows.clearAll()
+            prefs.edit().clear().apply()
             reload()
         }
+        _state.update { it.copy(failed = false) }
         return true
     }
 
     private suspend fun sync() {
-        val client = client ?: return
-        val userId = client.auth.currentUserOrNull()?.id ?: return
+        val remote = remote ?: return
+        val userId = client?.auth?.currentUserOrNull()?.id ?: return
         store.lock.withLock {
+            val nowMs = System.currentTimeMillis()
+            if (prefs.getString(KeyUserId, null) != userId) {
+                prefs.edit().clear().apply()
+            }
+            val lastWallClock = prefs.getLong(KeyLastSyncWallClock, 0L)
+            val fullResync = needsFullResync(lastWallClock, nowMs)
             val rows = store.rows
-            merge(client, "categories", userId, rows.categories(), rows::saveCategories) { it.copy(dirty = false) }
-            merge(client, "tasks", userId, rows.tasks(), rows::saveTasks) { it.copy(dirty = false) }
-            merge(client, "blocks", userId, rows.blocks(), rows::saveBlocks) { it.copy(dirty = false) }
+
+            merge(
+                remote = remote,
+                table = "categories",
+                userId = userId,
+                cursorKey = KeyCursorCategories,
+                fullResync = fullResync,
+                loadByIds = { ids -> if (ids.isEmpty()) emptyList() else rows.categoriesByIds(ids) },
+                loadDirty = rows::dirtyCategories,
+                pruneClean = { keepIds ->
+                    if (keepIds.isEmpty()) rows.clearCleanCategories() else rows.pruneCleanCategoriesNotIn(keepIds)
+                },
+                save = rows::saveCategories,
+                clean = { it.copy(dirty = false) },
+            )
+            merge(
+                remote = remote,
+                table = "tasks",
+                userId = userId,
+                cursorKey = KeyCursorTasks,
+                fullResync = fullResync,
+                loadByIds = { ids -> if (ids.isEmpty()) emptyList() else rows.tasksByIds(ids) },
+                loadDirty = rows::dirtyTasks,
+                pruneClean = { keepIds ->
+                    if (keepIds.isEmpty()) rows.clearCleanTasks() else rows.pruneCleanTasksNotIn(keepIds)
+                },
+                save = rows::saveTasks,
+                clean = { it.copy(dirty = false) },
+            )
+            merge(
+                remote = remote,
+                table = "blocks",
+                userId = userId,
+                cursorKey = KeyCursorBlocks,
+                fullResync = fullResync,
+                loadByIds = { ids -> if (ids.isEmpty()) emptyList() else rows.blocksByIds(ids) },
+                loadDirty = rows::dirtyBlocks,
+                pruneClean = { keepIds ->
+                    if (keepIds.isEmpty()) rows.clearCleanBlocks() else rows.pruneCleanBlocksNotIn(keepIds)
+                },
+                save = rows::saveBlocks,
+                clean = { it.copy(dirty = false) },
+            )
+
+            prefs.edit()
+                .putString(KeyUserId, userId)
+                .putLong(KeyLastSyncWallClock, nowMs)
+                .apply()
+
+            rows.purgeOldTombstones(nowMs - TOMBSTONE_RETENTION_MS)
+
             // A write queued meanwhile would be hidden by a reload; its own sync reloads later.
             if (store.idle) reload()
         }
@@ -113,31 +240,42 @@ class SyncManager(
     }
 
     private suspend inline fun <reified T : SyncedRow> merge(
-        client: SupabaseClient,
+        remote: RemoteDataSource,
         table: String,
         userId: String,
-        local: List<T>,
+        cursorKey: String,
+        fullResync: Boolean,
+        loadByIds: suspend (List<Long>) -> List<T>,
+        loadDirty: suspend () -> List<T>,
+        pruneClean: suspend (List<Long>) -> Unit,
         save: suspend (List<T>) -> Unit,
         clean: (T) -> T,
     ) {
-        val remote = client.from(table).select().decodeList<T>()
-        val mine = local.associateBy { it.id }
-        val incoming = remote.filter { row -> mine[row.id].let { it == null || row.updatedAt >= it.updatedAt } }
-        save(incoming.map(clean))
+        val currentCursor = if (fullResync) 0L else prefs.getLong(cursorKey, 0L)
+        val fetched = remote.fetch<T>(table, since = currentCursor)
+        val localById = loadByIds(fetched.map { it.id }).associateBy { it.id }
+        val plan = planMerge(fetched, localById, loadDirty(), currentCursor)
 
-        val taken = incoming.mapTo(HashSet()) { it.id }
-        val outgoing = local.filter { it.dirty && it.id !in taken }
-        if (outgoing.isEmpty()) return
-        val payload = JsonArray(
-            outgoing.map { row ->
-                JsonObject(json.encodeToJsonElement(row).jsonObject + ("user_id" to JsonPrimitive(userId)))
-            },
-        )
-        client.from(table).upsert(payload) { onConflict = "user_id,id" }
-        save(outgoing.map(clean))
+        if (fullResync) {
+            pruneClean(plan.remoteIds.toList())
+        }
+        if (plan.incoming.isNotEmpty()) {
+            save(plan.incoming.map(clean))
+        }
+        if (plan.outgoing.isNotEmpty()) {
+            remote.upsert(table, userId, plan.outgoing)
+            save(plan.outgoing.map(clean))
+        }
+        prefs.edit().putLong(cursorKey, plan.nextCursor).apply()
     }
 
     private companion object {
         const val Tag = "SyncManager"
+        const val SyncPrefsName = "emobilize_sync"
+        const val KeyUserId = "user_id"
+        const val KeyLastSyncWallClock = "last_sync_wall_clock"
+        const val KeyCursorCategories = "cursor_categories"
+        const val KeyCursorTasks = "cursor_tasks"
+        const val KeyCursorBlocks = "cursor_blocks"
     }
 }
