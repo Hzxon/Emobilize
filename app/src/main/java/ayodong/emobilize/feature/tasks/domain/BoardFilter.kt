@@ -36,7 +36,7 @@ fun boardTasks(
             BoardFilter.Upcoming -> if (range != null) {
                 range.startDate > todayIso
             } else {
-                task.filterKey(today).let { it == FilterKey.Tomorrow || it == FilterKey.Later }
+                task.date?.isAfter(today) == true
             }
         }
     }
