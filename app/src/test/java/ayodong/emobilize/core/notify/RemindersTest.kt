@@ -92,4 +92,44 @@ class RemindersTest {
         val junk = Task(11, "Junk", null, today, "abc", reminder = ReminderOption.AtDeadline)
         assertTrue(upcomingReminders(board(empty, junk), emptyMap(), now).isEmpty())
     }
+
+    @Test
+    fun reminderCarriesDepartureLineAndClockFields() {
+        val legacyStudy = Category(12L, "Study", 0xFFE76E50.toInt(), "S")
+        val task = Task(12, "Essay", legacyStudy, today, "4:30 PM", reminder = ReminderOption.TenMinutesBefore)
+        val taskReminder = upcomingReminders(board(task), emptyMap(), now).single()
+        assertEquals("S", taskReminder.lineCode)
+        assertEquals("STUDY", taskReminder.lineName)
+        assertEquals(Category.Study.color, taskReminder.lineColor)
+        assertEquals("16:30", taskReminder.dueTime)
+        assertEquals("DEPARTURE", taskReminder.kicker)
+        assertEquals("IN 10 MIN", taskReminder.statusLabel)
+        assertEquals("", taskReminder.dueDateLabel)
+
+        val uncategorizedEvent = Task(13, "Dentist", null, today, "2 PM", eventType = EventType.Event, reminder = ReminderOption.AtDeadline)
+        val eventReminder = upcomingReminders(board(uncategorizedEvent), emptyMap(), now).single()
+        assertEquals("X", eventReminder.lineCode)
+        assertEquals("NO LINE", eventReminder.lineName)
+        assertEquals(DefaultLineColor, eventReminder.lineColor)
+        assertEquals("14:00", eventReminder.dueTime)
+        assertEquals("EVENT", eventReminder.kicker)
+        assertEquals("STARTS NOW", eventReminder.statusLabel)
+        assertEquals("", eventReminder.dueDateLabel)
+
+        val block = TimeBlock(14, "Lecture", 10.5f, 12f, Category.Work, ReminderOption.TenMinutesBefore)
+        val blockReminder = upcomingReminders(board(), mapOf(today to listOf(block)), now).single()
+        assertEquals("W", blockReminder.lineCode)
+        assertEquals("WORK", blockReminder.lineName)
+        assertEquals(Category.Work.color, blockReminder.lineColor)
+        assertEquals("10:30", blockReminder.dueTime)
+        assertEquals("REGULAR SCHEDULE", blockReminder.kicker)
+        assertEquals("IN 10 MIN", blockReminder.statusLabel)
+        assertEquals("", blockReminder.dueDateLabel)
+
+        val tomorrowTask = Task(15, "Pay rent", Category.Study, today.plusDays(1), reminder = ReminderOption.OneDayBefore)
+        val tomorrowReminder = upcomingReminders(board(tomorrowTask), emptyMap(), now).single()
+        assertEquals("09:00", tomorrowReminder.dueTime)
+        assertEquals("TOMORROW", tomorrowReminder.statusLabel)
+        assertEquals("THU 19 NOV", tomorrowReminder.dueDateLabel)
+    }
 }

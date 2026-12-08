@@ -78,6 +78,13 @@ class ReminderScheduler(
             .putExtra(ExtraId, reminder.id)
             .putExtra(ExtraTitle, reminder.title)
             .putExtra(ExtraText, reminder.text)
+            .putExtra(ExtraLineCode, reminder.lineCode)
+            .putExtra(ExtraLineName, reminder.lineName)
+            .putExtra(ExtraLineColor, reminder.lineColor)
+            .putExtra(ExtraDueTime, reminder.dueTime)
+            .putExtra(ExtraKicker, reminder.kicker)
+            .putExtra(ExtraStatusLabel, reminder.statusLabel)
+            .putExtra(ExtraDueDateLabel, reminder.dueDateLabel)
         return PendingIntent.getBroadcast(
             context,
             0,
@@ -90,6 +97,13 @@ class ReminderScheduler(
         const val ExtraId = "id"
         const val ExtraTitle = "title"
         const val ExtraText = "text"
+        const val ExtraLineCode = "line_code"
+        const val ExtraLineName = "line_name"
+        const val ExtraLineColor = "line_color"
+        const val ExtraDueTime = "due_time"
+        const val ExtraKicker = "kicker"
+        const val ExtraStatusLabel = "status_label"
+        const val ExtraDueDateLabel = "due_date_label"
         const val Channel = "reminders"
     }
 }
