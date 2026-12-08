@@ -98,9 +98,11 @@ class CalendarFormViewModel(
     }
 
     private fun loadBlock(blockId: Long, dateIso: String): Boolean {
-        val date = runCatching { LocalDate.parse(dateIso) }.getOrNull() ?: return false
-        val block = schedule.blocks.value[date]?.find { it.id == blockId } ?: return false
-        val iso = isoDate(date)
+        runCatching { LocalDate.parse(dateIso) }.getOrNull() ?: return false
+        val (startDate, block) = schedule.blocks.value.entries.firstNotNullOfOrNull { (date, list) ->
+            list.find { it.id == blockId }?.let { date to it }
+        } ?: return false
+        val iso = isoDate(startDate)
         draft.reset(EventType.RegularSchedule, taskCategory = null, calendarCategory = workCategory(), taskPriority = null)
         draft.name = block.title
         draft.category = block.category
@@ -110,8 +112,10 @@ class CalendarFormViewModel(
         draft.time = hoursToInput(block.start)
         draft.startDate = iso
         draft.startTime = hoursToInput(block.start)
-        draft.endDate = iso
+        draft.endDate = block.endDate?.let(::isoDate) ?: iso
         draft.endTime = hoursToInput(block.end)
+        draft.daysOfWeek = block.daysOfWeek.ifEmpty { setOf(startDate.dayOfWeek) }
+        draft.scheduleEndDate = block.endDate?.let(::isoDate).orEmpty()
         draft.reminder = block.reminder
         return true
     }

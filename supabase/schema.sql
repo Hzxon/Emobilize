@@ -48,6 +48,8 @@ create table public.blocks (
     end_hour real not null,
     category_id bigint not null,
     reminder text not null,
+    days_of_week text not null default '',
+    end_date date,
     updated_at bigint not null,
     server_updated_at bigint not null default (extract(epoch from clock_timestamp()) * 1000)::bigint,
     deleted boolean not null default false,

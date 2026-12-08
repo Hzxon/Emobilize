@@ -14,7 +14,29 @@ data class TimeBlock(
     val end: Float,
     val category: Category,
     val reminder: ReminderOption = ReminderOption.None,
+    val daysOfWeek: Set<DayOfWeek> = emptySet(),
+    val endDate: LocalDate? = null,
 )
+
+fun blockOccursOn(block: TimeBlock, startDate: LocalDate, date: LocalDate): Boolean {
+    if (date.isBefore(startDate)) return false
+    if (block.endDate != null && date.isAfter(block.endDate)) return false
+    val days = block.daysOfWeek.ifEmpty { setOf(startDate.dayOfWeek) }
+    return date.dayOfWeek in days
+}
+
+fun blocksForDate(blocks: Map<LocalDate, List<TimeBlock>>, date: LocalDate): List<TimeBlock> =
+    blocks.entries.flatMap { (startDate, list) -> list.filter { blockOccursOn(it, startDate, date) } }
+
+fun encodeDaysOfWeek(days: Set<DayOfWeek>): String =
+    days.sortedBy { it.value }.joinToString(",") { it.value.toString() }
+
+fun decodeDaysOfWeek(raw: String): Set<DayOfWeek> =
+    raw.split(",")
+        .mapNotNull { token ->
+            token.trim().toIntOrNull()?.takeIf { it in 1..7 }?.let(DayOfWeek::of)
+        }
+        .toSet()
 
 fun weekOf(date: LocalDate, firstDay: DayOfWeek = DayOfWeek.MONDAY): List<LocalDate> {
     val daysBack = (date.dayOfWeek.value - firstDay.value + 7) % 7
@@ -81,6 +103,8 @@ fun placeSchedule(
             block.end,
             date,
             block.reminder,
+            block.daysOfWeek,
+            block.endDate,
         )
     } else {
         blocks + (date to (blocks[date].orEmpty() + block))
@@ -96,6 +120,8 @@ fun replaceBlock(
     end: Float,
     target: LocalDate,
     reminder: ReminderOption = ReminderOption.None,
+    daysOfWeek: Set<DayOfWeek> = emptySet(),
+    endDate: LocalDate? = null,
 ): Map<LocalDate, List<TimeBlock>> {
     var updated: TimeBlock? = null
     val stripped = blocks.mapValues { (_, list) ->
@@ -107,6 +133,8 @@ fun replaceBlock(
                     start = start,
                     end = end,
                     reminder = reminder,
+                    daysOfWeek = daysOfWeek,
+                    endDate = endDate,
                 )
                 false
             } else {

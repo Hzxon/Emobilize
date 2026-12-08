@@ -5,6 +5,7 @@ import ayodong.emobilize.core.model.EventType
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TimeBlock
+import ayodong.emobilize.core.model.blockOccursOn
 import ayodong.emobilize.core.model.formatBlockTime
 import ayodong.emobilize.core.model.hoursToInput
 import ayodong.emobilize.core.model.inputToHours
@@ -31,12 +32,33 @@ fun upcomingReminders(
             val verb = if (task.eventType == EventType.Event) "Starts" else "Due"
             dueAt(task)?.let { reminder(task.id, task.name, verb, it, task.reminder) }
         }
-    val fromBlocks = blocks.flatMap { (date, list) ->
+    val fromBlocks = blocks.flatMap { (startDate, list) ->
         list.mapNotNull { block ->
-            reminder(block.id, block.title, "Starts", date.atTime(time(block.start)), block.reminder)
+            nextBlockReminder(block, startDate, now)
         }
     }
     return (fromTasks + fromBlocks).filter { it.at.isAfter(now) }
+}
+
+private fun nextBlockReminder(
+    block: TimeBlock,
+    startDate: LocalDate,
+    now: LocalDateTime,
+): Reminder? {
+    val lead = block.reminder.lead ?: return null
+    val startTime = time(block.start)
+    val base = maxOf(startDate, now.toLocalDate())
+    for (offset in 0L..13L) {
+        val candidate = base.plusDays(offset)
+        if (block.endDate != null && candidate.isAfter(block.endDate)) break
+        if (blockOccursOn(block, startDate, candidate)) {
+            val due = candidate.atTime(startTime)
+            if (due.minus(lead).isAfter(now)) {
+                return reminder(block.id, block.title, "Starts", due, block.reminder)
+            }
+        }
+    }
+    return null
 }
 
 /** When the task is due: a range ends, an event starts, a deadline falls. Null without a date. */

@@ -10,6 +10,7 @@ import ayodong.emobilize.core.model.TimeBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 class RemindersTest {
@@ -53,6 +54,27 @@ class RemindersTest {
         val block = TimeBlock(5, "Lecture", 10.5f, 12f, Category.Study, ReminderOption.TenMinutesBefore)
         val reminder = upcomingReminders(board(), mapOf(today to listOf(block)), now).single()
         assertEquals(today.atTime(10, 20), reminder.at)
+    }
+
+    @Test
+    fun recurringBlockSchedulesNextMatchingDayAndStopsAfterEndDate() {
+        // today is Wednesday 2026-11-18
+        val block = TimeBlock(
+            id = 51L,
+            title = "Gym",
+            start = 18f,
+            end = 19f,
+            category = Category.Health,
+            reminder = ReminderOption.TenMinutesBefore,
+            daysOfWeek = setOf(DayOfWeek.FRIDAY),
+            endDate = today.plusDays(4),
+        )
+        val friday = today.plusDays(2) // 2026-11-20
+        val reminder = upcomingReminders(board(), mapOf(today.minusWeeks(1) to listOf(block)), now).single()
+        assertEquals(friday.atTime(17, 50), reminder.at)
+
+        val afterEnd = upcomingReminders(board(), mapOf(today.minusWeeks(1) to listOf(block)), friday.plusDays(3).atTime(8, 0))
+        assertTrue(afterEnd.isEmpty())
     }
 
     @Test

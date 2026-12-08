@@ -58,6 +58,7 @@ import ayodong.emobilize.core.model.Priority
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TimeBlock
+import ayodong.emobilize.core.model.blocksForDate
 import ayodong.emobilize.core.model.formatBlockTime
 import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.formatInputTime
@@ -163,7 +164,7 @@ fun CalendarScreen(
                 DayAgenda(
                     date = activeDate,
                     tasks = tasks,
-                    blocks = blocks[activeDate].orEmpty(),
+                    blocks = blocksForDate(blocks, activeDate),
                     today = today,
                     pending = pending,
                     selectedTaskId = selectedTaskId,
@@ -356,7 +357,7 @@ private fun hasService(
     today: LocalDate,
     tasks: List<Task>,
     blocks: Map<LocalDate, List<TimeBlock>>,
-): Boolean = (blocks[date]?.isNotEmpty() == true) || tasks.any { taskOccursOn(it, date, today) }
+): Boolean = blocksForDate(blocks, date).isNotEmpty() || tasks.any { taskOccursOn(it, date, today) }
 
 // The week drawn as seven numbered stations on one thin line. The picked day is the big yellow
 // stop and days with nothing on them are greyed out.
