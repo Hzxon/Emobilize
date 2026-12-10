@@ -141,23 +141,23 @@ interface RowDao {
     @Query("SELECT * FROM categories WHERE id IN (:ids)")
     suspend fun categoriesByIds(ids: List<Long>): List<CategoryRow>
 
-    @Query("DELETE FROM tasks WHERE dirty = 0")
-    suspend fun clearCleanTasks()
+    @Query("SELECT id FROM tasks WHERE dirty = 0")
+    suspend fun cleanTaskIds(): List<Long>
 
-    @Query("DELETE FROM tasks WHERE dirty = 0 AND id NOT IN (:keepIds)")
-    suspend fun pruneCleanTasksNotIn(keepIds: List<Long>)
+    @Query("DELETE FROM tasks WHERE dirty = 0 AND id IN (:ids)")
+    suspend fun deleteCleanTasks(ids: List<Long>)
 
-    @Query("DELETE FROM blocks WHERE dirty = 0")
-    suspend fun clearCleanBlocks()
+    @Query("SELECT id FROM blocks WHERE dirty = 0")
+    suspend fun cleanBlockIds(): List<Long>
 
-    @Query("DELETE FROM blocks WHERE dirty = 0 AND id NOT IN (:keepIds)")
-    suspend fun pruneCleanBlocksNotIn(keepIds: List<Long>)
+    @Query("DELETE FROM blocks WHERE dirty = 0 AND id IN (:ids)")
+    suspend fun deleteCleanBlocks(ids: List<Long>)
 
-    @Query("DELETE FROM categories WHERE dirty = 0")
-    suspend fun clearCleanCategories()
+    @Query("SELECT id FROM categories WHERE dirty = 0")
+    suspend fun cleanCategoryIds(): List<Long>
 
-    @Query("DELETE FROM categories WHERE dirty = 0 AND id NOT IN (:keepIds)")
-    suspend fun pruneCleanCategoriesNotIn(keepIds: List<Long>)
+    @Query("DELETE FROM categories WHERE dirty = 0 AND id IN (:ids)")
+    suspend fun deleteCleanCategories(ids: List<Long>)
 
     @Query("DELETE FROM tasks WHERE deleted = 1 AND dirty = 0 AND updatedAt < :cutoff")
     suspend fun purgeTasks(cutoff: Long): Int

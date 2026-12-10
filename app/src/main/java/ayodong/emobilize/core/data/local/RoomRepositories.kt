@@ -120,28 +120,36 @@ class RoomScheduleRepository(
 
 // Rows written by the first run get updatedAt 0, so any copy already on the server wins over them.
 private suspend fun RowDao.lines(seed: List<Category>): List<Category> {
-    if (categoryCount() == 0) saveCategories(seed.map { it.toRow(updatedAt = 0) })
+    // Checks live lines, not the row count: when two phones tombstone every line, rows exist but none is live.
+    if (liveCategories().isEmpty()) saveCategories(seed.map { it.toRow(updatedAt = 0) })
     return liveCategories().map { Category(it.id, it.name, it.color, it.code) }
 }
 
-private fun board(live: List<TaskRow>, lines: List<Category>): TaskBoard {
+internal fun board(live: List<TaskRow>, lines: List<Category>): TaskBoard {
+    val rows = live.mapNotNull { row -> row.toTask(lines)?.let { row to it } }
     return TaskBoard(
-        tasks = live.map { it.toTask(lines) },
-        doneIds = live.filter { it.status == TaskStatus.Done.name }.map { it.id }.toSet(),
-        progressIds = live.filter { it.status == TaskStatus.Progress.name }.map { it.id }.toSet(),
+        tasks = rows.map { it.second },
+        doneIds = rows.filter { it.first.status == TaskStatus.Done.name }.map { it.first.id }.toSet(),
+        progressIds = rows.filter { it.first.status == TaskStatus.Progress.name }.map { it.first.id }.toSet(),
     )
 }
 
+// A synced row can hold a value this build doesn't know (a newer app, or a dashboard edit). Optional
+// fields fall back to a default; a row whose required field can't be read is skipped, not fatal.
+private inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? = enumValues<E>().find { it.name == name }
+
+private fun parseDate(text: String): LocalDate? = runCatching { LocalDate.parse(text) }.getOrNull()
+
 // A block always has a line; one whose line was deleted on another phone falls back to the first.
-private fun schedule(live: List<BlockRow>, lines: List<Category>): Map<LocalDate, List<TimeBlock>> =
-    live.groupBy({ LocalDate.parse(it.date) }) { row ->
+internal fun schedule(live: List<BlockRow>, lines: List<Category>): Map<LocalDate, List<TimeBlock>> =
+    live.mapNotNull { row -> parseDate(row.date)?.let { it to row } }.groupBy({ it.first }) { (_, row) ->
         TimeBlock(
             id = row.id,
             title = row.title,
             start = row.start,
             end = row.end,
             category = lines.find { it.id == row.categoryId } ?: lines.first(),
-            reminder = ReminderOption.valueOf(row.reminder),
+            reminder = enumOrNull<ReminderOption>(row.reminder) ?: ReminderOption.None,
         )
     }
 
@@ -170,21 +178,24 @@ private fun Task.toRow(status: TaskStatus, updatedAt: Long) = TaskRow(
     updatedAt = updatedAt,
 )
 
-private fun TaskRow.toTask(lines: List<Category>) = Task(
-    id = id,
-    name = name,
-    category = lines.find { it.id == categoryId },
-    date = date?.let(LocalDate::parse),
-    time = time,
-    priority = priority?.let(Priority::valueOf),
-    range = if (rangeStartDate != null && rangeStartTime != null && rangeEndDate != null && rangeEndTime != null) {
-        DateRange(rangeStartDate, rangeStartTime, rangeEndDate, rangeEndTime)
-    } else {
-        null
-    },
-    eventType = EventType.valueOf(eventType),
-    eventEndTime = eventEndTime,
-    reminder = ReminderOption.valueOf(reminder),
-    description = description,
-    estimateMinutes = estimateMinutes,
-)
+private fun TaskRow.toTask(lines: List<Category>): Task? {
+    val parsedDate = date?.let { parseDate(it) ?: return null }
+    return Task(
+        id = id,
+        name = name,
+        category = lines.find { it.id == categoryId },
+        date = parsedDate,
+        time = time,
+        priority = enumOrNull<Priority>(priority),
+        range = if (rangeStartDate != null && rangeStartTime != null && rangeEndDate != null && rangeEndTime != null) {
+            DateRange(rangeStartDate, rangeStartTime, rangeEndDate, rangeEndTime)
+        } else {
+            null
+        },
+        eventType = enumOrNull<EventType>(eventType) ?: return null,
+        eventEndTime = eventEndTime,
+        reminder = enumOrNull<ReminderOption>(reminder) ?: ReminderOption.None,
+        description = description,
+        estimateMinutes = estimateMinutes,
+    )
+}

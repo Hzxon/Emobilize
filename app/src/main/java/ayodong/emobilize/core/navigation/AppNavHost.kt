@@ -2,7 +2,6 @@ package ayodong.emobilize.core.navigation
 
 import android.content.Intent
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -12,6 +11,9 @@ import ayodong.emobilize.core.sync.label
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -159,9 +161,24 @@ fun AppNavHost(shell: ShellViewModel) {
                 val viewModel: SettingsViewModel = viewModel(factory = SettingsModule.settingsViewModel(container))
                 val state by viewModel.uiState.collectAsState()
                 val scope = rememberCoroutineScope()
-                val context = LocalContext.current
                 val email = container.sync.email
                 val syncState by container.sync.state.collectAsState()
+                var confirmSignOut by remember { mutableStateOf(false) }
+                fun signedOut() = navController.navigate(AppRoute.Auth) { popUpTo(navController.graph.id) { inclusive = true } }
+                if (confirmSignOut) {
+                    AlertDialog(
+                        onDismissRequest = { confirmSignOut = false },
+                        title = { Text("Sign out without syncing?") },
+                        text = { Text("Sync failed, so ${syncState.pending} unsynced changes on this phone will be discarded.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirmSignOut = false
+                                scope.launch { if (container.sync.signOut(discardUnsynced = true)) signedOut() }
+                            }) { Text("Sign out") }
+                        },
+                        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+                    )
+                }
                 SettingsScreen(
                     appSettings = state.appSettings,
                     categories = state.categories,
@@ -172,11 +189,7 @@ fun AppNavHost(shell: ShellViewModel) {
                     syncLabel = syncState.label(),
                     onAccount = {
                         scope.launch {
-                            if (email == null || container.sync.signOut()) {
-                                navController.navigate(AppRoute.Auth) { popUpTo(navController.graph.id) { inclusive = true } }
-                            } else {
-                                Toast.makeText(context, "Connect to the internet to sync before signing out", Toast.LENGTH_LONG).show()
-                            }
+                            if (email == null || container.sync.signOut()) signedOut() else confirmSignOut = true
                         }
                     },
                 )

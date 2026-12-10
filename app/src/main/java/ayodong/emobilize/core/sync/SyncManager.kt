@@ -149,13 +149,14 @@ class SyncManager(
 
     /**
      * Pushes every unsynced change, then signs out and empties this phone so the next account
-     * starts clean. Returns false, and stays signed in, when the changes could not be pushed.
+     * starts clean. When the changes could not be pushed it returns false and stays signed in,
+     * unless [discardUnsynced] is set: then it signs out anyway and the unsynced changes are lost.
      */
-    suspend fun signOut(): Boolean {
+    suspend fun signOut(discardUnsynced: Boolean = false): Boolean {
         val auth = client?.auth ?: return true
         if (auth.currentUserOrNull() == null) return true
         store.flush()
-        if (runCatching { sync() }.isFailure) return false
+        if (!discardUnsynced && runCatching { sync() }.isFailure) return false
         runCatching { auth.signOut() }.onFailure { auth.clearSession() }
         store.lock.withLock {
             store.rows.clearAll()
@@ -184,11 +185,10 @@ class SyncManager(
                 userId = userId,
                 cursorKey = KeyCursorCategories,
                 fullResync = fullResync,
-                loadByIds = { ids -> if (ids.isEmpty()) emptyList() else rows.categoriesByIds(ids) },
+                loadByIds = rows::categoriesByIds,
                 loadDirty = rows::dirtyCategories,
-                pruneClean = { keepIds ->
-                    if (keepIds.isEmpty()) rows.clearCleanCategories() else rows.pruneCleanCategoriesNotIn(keepIds)
-                },
+                cleanIds = rows::cleanCategoryIds,
+                deleteClean = rows::deleteCleanCategories,
                 save = rows::saveCategories,
                 clean = { it.copy(dirty = false) },
             )
@@ -198,11 +198,10 @@ class SyncManager(
                 userId = userId,
                 cursorKey = KeyCursorTasks,
                 fullResync = fullResync,
-                loadByIds = { ids -> if (ids.isEmpty()) emptyList() else rows.tasksByIds(ids) },
+                loadByIds = rows::tasksByIds,
                 loadDirty = rows::dirtyTasks,
-                pruneClean = { keepIds ->
-                    if (keepIds.isEmpty()) rows.clearCleanTasks() else rows.pruneCleanTasksNotIn(keepIds)
-                },
+                cleanIds = rows::cleanTaskIds,
+                deleteClean = rows::deleteCleanTasks,
                 save = rows::saveTasks,
                 clean = { it.copy(dirty = false) },
             )
@@ -212,11 +211,10 @@ class SyncManager(
                 userId = userId,
                 cursorKey = KeyCursorBlocks,
                 fullResync = fullResync,
-                loadByIds = { ids -> if (ids.isEmpty()) emptyList() else rows.blocksByIds(ids) },
+                loadByIds = rows::blocksByIds,
                 loadDirty = rows::dirtyBlocks,
-                pruneClean = { keepIds ->
-                    if (keepIds.isEmpty()) rows.clearCleanBlocks() else rows.pruneCleanBlocksNotIn(keepIds)
-                },
+                cleanIds = rows::cleanBlockIds,
+                deleteClean = rows::deleteCleanBlocks,
                 save = rows::saveBlocks,
                 clean = { it.copy(dirty = false) },
             )
@@ -245,19 +243,20 @@ class SyncManager(
         userId: String,
         cursorKey: String,
         fullResync: Boolean,
-        loadByIds: suspend (List<Long>) -> List<T>,
+        noinline loadByIds: suspend (List<Long>) -> List<T>,
         loadDirty: suspend () -> List<T>,
-        pruneClean: suspend (List<Long>) -> Unit,
+        cleanIds: suspend () -> List<Long>,
+        noinline deleteClean: suspend (List<Long>) -> Unit,
         save: suspend (List<T>) -> Unit,
         clean: (T) -> T,
     ) {
         val currentCursor = if (fullResync) 0L else prefs.getLong(cursorKey, 0L)
         val fetched = remote.fetch<T>(table, since = currentCursor)
-        val localById = loadByIds(fetched.map { it.id }).associateBy { it.id }
+        val localById = chunkedById(fetched.map { it.id }, loadByIds).flatten().associateBy { it.id }
         val plan = planMerge(fetched, localById, loadDirty(), currentCursor)
 
         if (fullResync) {
-            pruneClean(plan.remoteIds.toList())
+            pruneMissing(cleanIds(), plan.remoteIds, deleteClean)
         }
         if (plan.incoming.isNotEmpty()) {
             save(plan.incoming.map(clean))
