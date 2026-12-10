@@ -3,6 +3,7 @@ package ayodong.emobilize.core.model
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class CalView { Month, Week, Day }
@@ -43,7 +44,7 @@ fun taskOccursOn(task: Task, date: LocalDate, today: LocalDate = LocalDate.now()
 fun hoursToInput(value: Float): String {
     val hours = value.toInt().coerceIn(0, 23)
     val minutes = ((value - hours) * 60f).roundToInt().coerceIn(0, 59)
-    return "%02d:%02d".format(hours, minutes)
+    return "%02d:%02d".format(Locale.ROOT, hours, minutes)
 }
 
 fun inputToHours(value: String): Float {

@@ -41,6 +41,7 @@ import ayodong.emobilize.core.ui.theme.appStyle
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Locale
 
 // Pickers and labels shared by every task-shaped form (Tasks add/edit, Calendar add/edit, Settings).
 @Composable
@@ -198,7 +199,7 @@ internal fun TimeField(
                     }
                     TextButton(onClick = { open = false }) { Text("Cancel") }
                     TextButton(onClick = {
-                        onValue("%02d:%02d".format(state.hour, state.minute))
+                        onValue("%02d:%02d".format(Locale.ROOT, state.hour, state.minute))
                         open = false
                     }) { Text("OK") }
                 }
