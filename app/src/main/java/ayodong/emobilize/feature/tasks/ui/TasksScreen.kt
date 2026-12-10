@@ -1,5 +1,6 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -97,15 +98,11 @@ import ayodong.emobilize.feature.tasks.domain.departureDate
 import ayodong.emobilize.feature.tasks.domain.departureOf
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 private val filters = listOf(
@@ -420,23 +417,6 @@ fun TasksScreen(
                         onApplyStatus(TaskStatus.Done)
                     },
                 )
-            }
-        }
-    }
-}
-
-// Current time, refreshed on each minute boundary so the clocks, dates and DELAYED states stay
-// true. The ticker runs only while resumed and reads the time again on resume, since a delay
-// loop can wake late after the phone sleeps.
-@Composable
-internal fun rememberMinuteClock(): State<LocalDateTime> {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    return produceState(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES), lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                val current = LocalDateTime.now()
-                value = current.truncatedTo(ChronoUnit.MINUTES)
-                delay(((60 - current.second) * 1000L - current.nano / 1_000_000L).coerceAtLeast(1L))
             }
         }
     }
