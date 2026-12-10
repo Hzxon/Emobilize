@@ -132,6 +132,7 @@ fun CalendarScreen(
         CalendarHeader(
             month = visibleMonth,
             activeDate = activeDate,
+            weekStart = weekStart,
             view = view,
             showToday = activeDate != today,
             onPrev = shiftBack,
@@ -208,6 +209,7 @@ fun CalendarScreen(
 private fun CalendarHeader(
     month: YearMonth,
     activeDate: LocalDate,
+    weekStart: DayOfWeek,
     view: CalView,
     showToday: Boolean,
     onPrev: () -> Unit,
@@ -217,7 +219,7 @@ private fun CalendarHeader(
     actions: @Composable () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val week = activeDate.get(WeekFields.ISO.weekOfWeekBasedYear())
+    val week = weekNumber(activeDate, weekStart)
     // Compact header: the title and week kicker share one 44dp row so the route below keeps the space.
     Column(Modifier.padding(start = AppMetrics.headerHorizontal, end = AppMetrics.headerHorizontal, top = 12.dp, bottom = 6.dp)) {
         Row(
@@ -558,6 +560,12 @@ private sealed interface RouteStop {
 
 private val dayTitle: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d", Locale.US)
 private val monthKicker: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)
+
+// Monday weeks use ISO numbering; Sunday weeks use the US rule (week 1 holds January 1).
+internal fun weekNumber(date: LocalDate, weekStart: DayOfWeek): Int {
+    val fields = if (weekStart == DayOfWeek.MONDAY) WeekFields.ISO else WeekFields.SUNDAY_START
+    return date.get(fields.weekOfWeekBasedYear())
+}
 
 /**
  * Moves the selected day by one step of the active view: a week in Week mode, a whole month
