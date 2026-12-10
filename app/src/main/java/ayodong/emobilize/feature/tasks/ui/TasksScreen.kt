@@ -1,5 +1,9 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import ayodong.emobilize.R
 import ayodong.emobilize.core.ui.component.UndoSnackbar
 import ayodong.emobilize.core.ui.component.deadlineLabel
 import ayodong.emobilize.core.ui.component.formatInputDate
@@ -105,9 +109,9 @@ import kotlin.math.sign
 import kotlinx.coroutines.delay
 
 private val filters = listOf(
-    BoardFilter.Today to "Today",
-    BoardFilter.Upcoming to "Upcoming",
-    BoardFilter.NoDate to "No date",
+    BoardFilter.Today to R.string.tasks_filter_today,
+    BoardFilter.Upcoming to R.string.tasks_filter_upcoming,
+    BoardFilter.NoDate to R.string.tasks_filter_no_date,
 )
 
 private val dividerDate: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.US)
@@ -198,14 +202,18 @@ fun TasksScreen(
 
     val snackbarHost = remember { SnackbarHostState() }
     val undo = state.undo
+    val undoText = undo?.let { stringResource(it.message) }
+    val undoLabel = stringResource(R.string.common_undo)
+    val markDoneLabel = stringResource(R.string.tasks_mark_done)
+    val deleteLabel = stringResource(R.string.action_delete)
     LaunchedEffect(undo) {
-        if (undo == null) {
+        if (undoText == null) {
             snackbarHost.currentSnackbarData?.dismiss()
             return@LaunchedEffect
         }
         val result = snackbarHost.showSnackbar(
-            message = undo.message,
-            actionLabel = "Undo",
+            message = undoText,
+            actionLabel = undoLabel,
             duration = SnackbarDuration.Short,
         )
         if (result == SnackbarResult.ActionPerformed) onUndo() else onDismissUndo()
@@ -233,7 +241,7 @@ fun TasksScreen(
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (!compactBoard()) Text(
-                    text = "DEPARTURES",
+                    text = stringResource(R.string.tasks_departures),
                     style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.5.sp),
                     color = palette.text,
                     maxLines = 1,
@@ -269,7 +277,7 @@ fun TasksScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = label.uppercase(),
+                        text = stringResource(label).uppercase(),
                         style = appStyle(13.sp, FontWeight.Bold, letterSpacing = 1.sp),
                         color = if (active) palette.onFilled else palette.text,
                         maxLines = 1,
@@ -325,8 +333,8 @@ fun TasksScreen(
                             }
                             // The swipes, for users who can't swipe (TalkBack actions menu).
                             val swipeActions = if (pending != null) emptyList() else listOfNotNull(
-                                CustomAccessibilityAction("Mark done") { complete(); true }.takeIf { !isDone },
-                                CustomAccessibilityAction("Delete") { delete(); true },
+                                CustomAccessibilityAction(markDoneLabel) { complete(); true }.takeIf { !isDone },
+                                CustomAccessibilityAction(deleteLabel) { delete(); true },
                             )
                             Box(Modifier.animateItem()) {
                                 cardContainer(task.id) {
@@ -374,7 +382,7 @@ fun TasksScreen(
         if (pending != null && selected != null && pending != FabAction.Update) {
             val delete = pending == FabAction.Delete
             BoardButton(
-                label = if (delete) "Delete task" else "Edit task",
+                label = stringResource(if (delete) R.string.tasks_delete_task else R.string.tasks_edit_task),
                 container = if (delete) palette.danger else palette.card,
                 content = if (delete) palette.scheme.destructiveForeground else palette.text,
                 modifier = Modifier
@@ -397,7 +405,7 @@ fun TasksScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BoardButton(
-                    label = "Start",
+                    label = stringResource(R.string.tasks_start),
                     container = palette.card,
                     content = palette.text,
                     modifier = Modifier.weight(1f),
@@ -407,7 +415,7 @@ fun TasksScreen(
                     },
                 )
                 BoardButton(
-                    label = "Mark done",
+                    label = stringResource(R.string.tasks_mark_done),
                     container = palette.signal,
                     content = palette.signalInk,
                     modifier = Modifier.weight(1f),
@@ -421,12 +429,12 @@ fun TasksScreen(
     }
 }
 
-private enum class BoardStatus(val label: String) {
-    Departed("DEPARTED"),
-    Boarding("BOARDING"),
-    Delayed("DELAYED"),
-    OnTime("ON TIME"),
-    AnyTime("ANY TIME"),
+private enum class BoardStatus(@StringRes val label: Int) {
+    Departed(R.string.tasks_status_departed),
+    Boarding(R.string.tasks_status_boarding),
+    Delayed(R.string.tasks_status_delayed),
+    OnTime(R.string.tasks_status_on_time),
+    AnyTime(R.string.tasks_status_any_time),
 }
 
 // Day break inside the Upcoming board, set like a timetable heading.
@@ -447,10 +455,11 @@ private fun DayDivider(label: String) {
     }
 }
 
+@Composable
 private fun dayLabel(iso: String?, today: LocalDate): String {
-    val date = iso?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return "NO DATE"
+    val date = iso?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return stringResource(R.string.tasks_day_no_date)
     val name = date.format(dividerDate).uppercase(Locale.US)
-    return if (date == today.plusDays(1)) "TOMORROW \u00B7 $name" else name
+    return if (date == today.plusDays(1)) stringResource(R.string.tasks_day_tomorrow, name) else name
 }
 
 @Composable
@@ -463,11 +472,11 @@ private fun BoardHeader() {
         ) {
             val style = appStyle(11.sp, FontWeight.Bold, letterSpacing = 1.5.sp)
             val fit = fitTo(11.sp)
-            Text("TIME", Modifier.width(TimeColumn), style = style, color = palette.boardMuted, maxLines = 1, autoSize = fit)
-            Text("DESTINATION", Modifier.weight(1f), style = style, color = palette.boardMuted, maxLines = 1, autoSize = fit)
-            Text("LN", Modifier.width(LineColumn), style = style, color = palette.boardMuted, maxLines = 1, autoSize = fit)
+            Text(stringResource(R.string.tasks_column_time), Modifier.width(TimeColumn), style = style, color = palette.boardMuted, maxLines = 1, autoSize = fit)
+            Text(stringResource(R.string.tasks_column_destination), Modifier.weight(1f), style = style, color = palette.boardMuted, maxLines = 1, autoSize = fit)
+            Text(stringResource(R.string.tasks_column_line), Modifier.width(LineColumn), style = style, color = palette.boardMuted, maxLines = 1, autoSize = fit)
             if (!compactBoard()) Text(
-                "STATUS",
+                stringResource(R.string.tasks_column_status),
                 Modifier.width(StatusColumn),
                 style = style,
                 color = palette.boardMuted,
@@ -561,7 +570,7 @@ private fun BoardRow(
 @Composable
 private fun StatusLabel(status: BoardStatus, color: Color, modifier: Modifier = Modifier, align: TextAlign? = null) {
     Text(
-        text = status.label,
+        text = stringResource(status.label),
         modifier = modifier,
         style = monoStyle(11.sp, letterSpacing = 0.5.sp),
         color = color,
@@ -577,12 +586,13 @@ private fun LineDot(task: Task) {
     val palette = LocalPalette.current
     val category = task.category
     val color = category?.let { palette.categoryColor(it) } ?: palette.boardGone
+    val lineDescription = stringResource(R.string.tasks_line_description, category?.name ?: stringResource(R.string.tasks_line_none))
     Box(
         Modifier
             .size(26.dp)
             .clip(CircleShape)
             .background(color)
-            .semantics { contentDescription = "${category?.name ?: "No"} line" },
+            .semantics { contentDescription = lineDescription },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -600,9 +610,9 @@ private fun NextStrip(next: Task?, nowHours: Float, doneCount: Int, total: Int) 
     val text = if (next != null) {
         val wait = ((startHours(next) ?: nowHours) - nowHours).coerceAtLeast(0f)
         val line = next.category?.code
-        listOfNotNull("Next: ${next.name}", line, formatWait(wait)).joinToString(" \u00B7 ")
+        listOfNotNull(stringResource(R.string.tasks_next, next.name), line, formatWait(wait)).joinToString(" \u00B7 ")
     } else {
-        "$doneCount of $total departed"
+        stringResource(R.string.tasks_departed_count, doneCount, total)
     }
     Row(
         Modifier
@@ -633,12 +643,12 @@ private fun EmptyBoard(
 ) {
     val palette = LocalPalette.current
     val (title, body) = when {
-        !hasAnyTask -> "NO SERVICES YET" to "Add your first task and it shows up here."
-        allDone -> "ALL DEPARTED" to "Every task in this view is done."
-        filter == BoardFilter.Today -> "NO DEPARTURES TODAY" to "Tasks with today's date land here."
-        filter == BoardFilter.Upcoming -> "NOTHING UPCOMING" to "Tasks dated after today land here, grouped by day."
-        filter == BoardFilter.NoDate -> "NO UNDATED TASKS" to "Tasks without a date land here."
-        else -> "NO DEPARTURES" to "Add a task to get started."
+        !hasAnyTask -> R.string.tasks_empty_none_title to R.string.tasks_empty_none_body
+        allDone -> R.string.tasks_empty_all_done_title to R.string.tasks_empty_all_done_body
+        filter == BoardFilter.Today -> R.string.tasks_empty_today_title to R.string.tasks_empty_today_body
+        filter == BoardFilter.Upcoming -> R.string.tasks_empty_upcoming_title to R.string.tasks_empty_upcoming_body
+        filter == BoardFilter.NoDate -> R.string.tasks_empty_no_date_title to R.string.tasks_empty_no_date_body
+        else -> R.string.tasks_empty_else_title to R.string.tasks_empty_else_body
     }
     Column(
         Modifier
@@ -647,17 +657,17 @@ private fun EmptyBoard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(title, style = monoStyle(14.sp), color = palette.signal, textAlign = TextAlign.Center)
+        Text(stringResource(title), style = monoStyle(14.sp), color = palette.signal, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(
-            body,
+            stringResource(body),
             style = appStyle(13.sp, FontWeight.Medium, lineHeight = 18.sp),
             color = palette.boardMuted,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
         BoardButton(
-            label = if (hasAnyTask) "Add a task" else "Add your first task",
+            label = stringResource(if (hasAnyTask) R.string.tasks_add_task else R.string.tasks_add_first_task),
             container = palette.signal,
             content = palette.signalInk,
             onClick = onAddTask,
@@ -669,6 +679,7 @@ private fun EmptyBoard(
 @Composable
 private fun LastService(count: Int, onAddTask: () -> Unit) {
     val palette = LocalPalette.current
+    val routeComplete = stringResource(R.string.tasks_route_complete)
     Column(
         Modifier
             .fillMaxSize()
@@ -676,7 +687,7 @@ private fun LastService(count: Int, onAddTask: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
-        Row(Modifier.fillMaxWidth().semantics { contentDescription = "Route complete" }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().semantics { contentDescription = routeComplete }, verticalAlignment = Alignment.CenterVertically) {
             repeat(3) {
                 Box(Modifier.size(22.dp).clip(CircleShape).background(palette.signalInk).padding(5.dp).clip(CircleShape).background(palette.signal))
                 Box(Modifier.weight(1f).height(8.dp).background(palette.signalInk))
@@ -685,19 +696,19 @@ private fun LastService(count: Int, onAddTask: () -> Unit) {
         }
         Spacer(Modifier.height(28.dp))
         Text(
-            "The last service has left.",
+            stringResource(R.string.tasks_last_service),
             style = appStyle(40.sp, FontWeight.ExtraBold, letterSpacing = (-1.5).sp, lineHeight = 40.sp),
             color = palette.signalInk,
         )
         Spacer(Modifier.height(14.dp))
         Text(
-            if (count == 1) "The one task in this view is done." else "All $count tasks in this view are done.",
+            pluralStringResource(R.plurals.tasks_last_service_done, count, count),
             style = appStyle(17.sp, FontWeight.Medium, lineHeight = 24.sp),
             color = palette.signalInk,
         )
         Spacer(Modifier.height(24.dp))
         BoardButton(
-            label = "Schedule a new task",
+            label = stringResource(R.string.tasks_schedule_new),
             container = palette.signalInk,
             content = palette.signal,
             modifier = Modifier.fillMaxWidth(),
@@ -787,7 +798,7 @@ private fun SwipeableTaskCard(
                 horizontalArrangement = if (toDone) Arrangement.Start else Arrangement.End,
             ) {
                 Text(
-                    if (toDone) "DEPARTED" else "CANCEL",
+                    stringResource(if (toDone) R.string.tasks_swipe_departed else R.string.tasks_swipe_cancel),
                     style = monoStyle(12.sp, letterSpacing = 1.sp),
                     color = palette.signalInk,
                 )
@@ -832,12 +843,14 @@ private fun SelectionBanner(
 ) {
     val palette = LocalPalette.current
     val color = palette.menuColor(action)
-    val message = when (action) {
-        FabAction.Edit -> "Select a card to edit"
-        FabAction.Delete -> "Select a card to delete"
-        FabAction.Update -> "Select a card to update status"
-        else -> "Select a card"
-    }
+    val message = stringResource(
+        when (action) {
+            FabAction.Edit -> R.string.tasks_select_edit
+            FabAction.Delete -> R.string.tasks_select_delete
+            FabAction.Update -> R.string.tasks_select_update
+            else -> R.string.tasks_select_card
+        },
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -855,7 +868,7 @@ private fun SelectionBanner(
             color = palette.signalInk,
         )
         Text(
-            text = "CANCEL",
+            text = stringResource(R.string.common_cancel_upper),
             modifier = Modifier
                 .clickable(onClick = onCancel, role = Role.Button)
                 .minimumInteractiveComponentSize()
@@ -890,12 +903,13 @@ private fun clock(hours: Float): String {
 
 private fun boardTime(task: Task): String? = startHours(task)?.let(::clock)
 
+@Composable
 internal fun formatWait(hours: Float): String {
     val minutes = (hours * 60f).roundToInt()
     return when {
-        minutes < 60 -> "$minutes min"
-        minutes % 60 == 0 -> "${minutes / 60} h"
-        else -> "${minutes / 60} h ${minutes % 60} min"
+        minutes < 60 -> stringResource(R.string.tasks_wait_minutes, minutes)
+        minutes % 60 == 0 -> stringResource(R.string.tasks_wait_hours, minutes / 60)
+        else -> stringResource(R.string.tasks_wait_hours_minutes, minutes / 60, minutes % 60)
     }
 }
 
@@ -905,7 +919,7 @@ private fun via(task: Task): String? {
     val range = task.range
     val trip = when {
         range != null && range.startDate != range.endDate ->
-            "until ${formatInputDate(range.endDate)} ${range.endTime}"
+            stringResource(R.string.tasks_until, formatInputDate(range.endDate), range.endTime)
         range != null -> formatWait(inputToHours(range.endTime) - inputToHours(range.startTime))
         task.estimateMinutes != null -> formatWait(task.estimateMinutes / 60f)
         else -> null
@@ -915,5 +929,5 @@ private fun via(task: Task): String? {
         range != null -> formatInputDate(range.startDate)
         else -> task.deadlineLabel().takeIf { it.isNotBlank() }
     }
-    return listOfNotNull(task.priority?.name, trip, day).joinToString(" \u00B7 ").ifBlank { null }
+    return listOfNotNull(task.priority?.let { stringResource(it.label) }, trip, day).joinToString(" \u00B7 ").ifBlank { null }
 }

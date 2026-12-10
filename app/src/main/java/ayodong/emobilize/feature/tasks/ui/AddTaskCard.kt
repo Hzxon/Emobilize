@@ -141,7 +141,7 @@ fun AddTaskCard(
                 FormField(
                     value = draft.name,
                     onValueChange = { draft.name = it },
-                    label = "Title",
+                    label = stringResource(R.string.form_title),
                     error = if (showErrors) draft.titleError()?.let { stringResource(it) } else null,
                     keyboardType = KeyboardType.Text,
                     modifier = Modifier
@@ -151,7 +151,7 @@ fun AddTaskCard(
                 FormField(
                     value = draft.description,
                     onValueChange = { draft.description = it },
-                    label = "Description",
+                    label = stringResource(R.string.form_description),
                     error = null,
                     keyboardType = KeyboardType.Text,
                     singleLine = false,
@@ -161,7 +161,7 @@ fun AddTaskCard(
                 FormField(
                     value = draft.minutes,
                     onValueChange = { draft.minutes = it },
-                    label = "Estimate (minutes)",
+                    label = stringResource(R.string.form_estimate),
                     error = draft.minutesError()?.let { stringResource(it) },
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
@@ -177,26 +177,26 @@ fun AddTaskCard(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OptionButton(
-                        label = "Category",
+                        label = stringResource(R.string.form_category),
                         tint = draft.category?.let { palette.categoryColor(it) }
                             ?: if (option == AddOption.Category) palette.text else palette.textMuted,
                         onClick = { option = if (option == AddOption.Category) null else AddOption.Category },
                     ) { color -> CategoryMark(color) }
                     OptionButton(
-                        label = "Priority",
+                        label = stringResource(R.string.form_priority),
                         tint = draft.priority?.let { palette.priorityColor(it) }
                             ?: if (option == AddOption.Priority) palette.text else palette.textMuted,
                         onClick = { option = if (option == AddOption.Priority) null else AddOption.Priority },
                     ) { color -> PriorityMark(color) }
                     OptionButton(
-                        label = "Schedule",
+                        label = stringResource(R.string.form_schedule),
                         tint = if (scheduleChosen(draft) || option == AddOption.Schedule) palette.text else palette.textMuted,
                         onClick = { option = if (option == AddOption.Schedule) null else AddOption.Schedule },
                     ) { color ->
                         Icon(Icons.Filled.DateRange, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                     }
                     OptionButton(
-                        label = "Reminder",
+                        label = stringResource(R.string.form_reminder),
                         tint = if (draft.reminder != ReminderOption.None || option == AddOption.Reminder) palette.text else palette.textMuted,
                         onClick = { option = if (option == AddOption.Reminder) null else AddOption.Reminder },
                     ) { color ->
@@ -204,7 +204,7 @@ fun AddTaskCard(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "CLOSE",
+                        stringResource(R.string.tasks_add_close),
                         modifier = Modifier
                             .heightIn(min = 44.dp)
                             .clickable(onClick = onDismiss)
@@ -225,7 +225,7 @@ fun AddTaskCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "ADD TASK",
+                        stringResource(R.string.tasks_add_submit),
                         style = appStyle(13.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                         color = palette.onFilled,
                     )
@@ -307,7 +307,7 @@ internal fun PriorityOptions(draft: TaskDraft) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    level.name.uppercase(),
+                    stringResource(level.label).uppercase(),
                     style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                     color = if (selected) palette.onDark else color,
                 )
@@ -327,7 +327,7 @@ internal fun ScheduleOptions(draft: TaskDraft, showErrors: Boolean) {
         ) {
             ScheduleMode.entries.forEachIndexed { index, mode ->
                 val active = draft.includeSchedule && draft.scheduleMode == mode
-                val label = if (mode == ScheduleMode.Deadline) "Deadline" else "Time range"
+                val label = stringResource(if (mode == ScheduleMode.Deadline) R.string.form_deadline else R.string.form_time_range)
                 if (index > 0) Box(Modifier.width(2.dp).height(44.dp).background(palette.text))
                 Box(
                     modifier = Modifier
@@ -375,32 +375,32 @@ internal fun ScheduleOptions(draft: TaskDraft, showErrors: Boolean) {
                 )
             }
             Text(
-                "Time is optional",
+                stringResource(R.string.form_time_optional),
                 modifier = Modifier.padding(top = 5.dp),
                 style = appStyle(11.sp),
                 color = palette.textMuted,
             )
             if (showErrors && draft.date.isBlank()) {
                 Text(
-                    "Choose a date",
+                    stringResource(R.string.form_choose_date),
                     modifier = Modifier.padding(top = 4.dp),
                     style = appStyle(12.sp, FontWeight.Medium),
                     color = errorInk(palette),
                 )
             }
         } else if (draft.includeSchedule) {
-            RangeRow("FROM", draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
+            RangeRow(stringResource(R.string.form_from), draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
                 draft.startDate = date
                 draft.startTime = time
             }
             val valid = draft.rangeValid()
-            RangeRow("TO", draft.endDate, draft.endTime, minDate = draft.startDate, rangeValid = valid) { date, time ->
+            RangeRow(stringResource(R.string.form_to), draft.endDate, draft.endTime, minDate = draft.startDate, rangeValid = valid) { date, time ->
                 draft.endDate = date
                 draft.endTime = time
             }
             if (!valid) {
                 Text(
-                    "End time must be after start time",
+                    stringResource(R.string.form_error_end_before_start),
                     modifier = Modifier.padding(top = 5.dp),
                     style = appStyle(11.sp),
                     color = palette.danger,
