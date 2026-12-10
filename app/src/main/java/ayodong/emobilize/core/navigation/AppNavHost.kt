@@ -277,14 +277,12 @@ private fun CalendarFormDestination(
         return
     }
     val categories by viewModel.categories.collectAsState()
-    val colors = LocalPalette.current
     val haptics = LocalHapticFeedback.current
     CalendarFormSheet(
         draft = viewModel.draft,
         categories = categories,
         lockType = viewModel.editing,
         canSubmit = viewModel.canSubmit(),
-        saveColor = colors.menuColor(if (viewModel.editing) FabAction.Edit else FabAction.Add),
         submitLabel = if (viewModel.editing) "Save Changes" else "Save",
         onDismiss = dismiss,
         onSubmit = {

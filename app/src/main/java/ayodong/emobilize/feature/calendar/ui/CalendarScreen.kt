@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
@@ -34,6 +39,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +70,7 @@ import ayodong.emobilize.core.model.formatBlockTime
 import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.formatInputTime
 import ayodong.emobilize.core.model.inputToHours
+import ayodong.emobilize.core.model.isoDate
 import ayodong.emobilize.core.model.monthCells
 import ayodong.emobilize.core.model.parseDisplayTime
 import ayodong.emobilize.core.model.taskOccursOn
@@ -123,7 +132,6 @@ fun CalendarScreen(
         activeIso = date.toString()
         monthIso = date.withDayOfMonth(1).toString()
     }
-    val shiftMonth: (Long) -> Unit = { delta -> selectDate(stepDate(activeDate, CalView.Month, delta)) }
     // Week view steps one week at a time from the selected day; month view steps whole months.
     val shiftBack: () -> Unit = { selectDate(stepDate(activeDate, view, -1)) }
     val shiftForward: () -> Unit = { selectDate(stepDate(activeDate, view, 1)) }
@@ -148,7 +156,9 @@ fun CalendarScreen(
                 modifier = Modifier.padding(horizontal = AppMetrics.pageHorizontal, vertical = 4.dp),
             )
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // In landscape or at large text the month grid scrolls, so the day's route keeps some room.
+            val monthMax = (maxHeight - 180.dp).coerceAtLeast(120.dp)
             Column(Modifier.fillMaxSize()) {
                 when (view) {
                     CalView.Month -> MonthGrid(
@@ -159,6 +169,7 @@ fun CalendarScreen(
                         tasks = tasks,
                         blocks = blocks,
                         onDate = selectDate,
+                        modifier = Modifier.heightIn(max = monthMax).verticalScroll(rememberScrollState()),
                     )
                     CalView.Week, CalView.Day -> WeekLine(
                         activeDate = activeDate,
@@ -381,11 +392,15 @@ private fun WeekLine(
     onDate: (LocalDate) -> Unit,
 ) {
     val palette = LocalPalette.current
+    val week = weekOf(activeDate, weekStart)
+    val marked = remember(week, today, tasks, blocks) {
+        week.filterTo(HashSet()) { hasService(it, today, tasks, blocks) }
+    }
     Box(
         Modifier
             .padding(start = AppMetrics.pageHorizontal, end = AppMetrics.pageHorizontal, top = 8.dp)
             .fillMaxWidth()
-            .height(52.dp),
+            .heightIn(min = 52.dp),
     ) {
         Box(
             Modifier
@@ -396,10 +411,10 @@ private fun WeekLine(
                 .background(palette.text),
         )
         Row(Modifier.fillMaxWidth()) {
-            weekOf(activeDate, weekStart).forEach { date ->
+            week.forEach { date ->
                 val active = date == activeDate
                 val isToday = date == today
-                val has = hasService(date, today, tasks, blocks)
+                val has = date in marked
                 val dow = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US).uppercase(Locale.US)
                 val size = if (active) 36.dp else 30.dp
                 val ink = if (has || active) palette.text else palette.textMuted
@@ -460,13 +475,18 @@ private fun MonthGrid(
     tasks: List<Task>,
     blocks: Map<LocalDate, List<TimeBlock>>,
     onDate: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
     val cells = monthCells(month, weekStart)
+    // Range tasks parse their dates on every check, so the marks are worked out once per change, not per frame.
+    val marked = remember(cells, today, tasks, blocks) {
+        cells.filterNotNull().filterTo(HashSet()) { hasService(it, today, tasks, blocks) }
+    }
     val weekdayLabels = (0..6).map { offset ->
         weekStart.plus(offset.toLong()).getDisplayName(TextStyle.SHORT, Locale.US).first().uppercaseChar().toString()
     }
-    Column(Modifier.padding(horizontal = AppMetrics.pageHorizontal)) {
+    Column(modifier.padding(horizontal = AppMetrics.pageHorizontal)) {
         Row {
             weekdayLabels.forEach { label ->
                 Text(
@@ -487,7 +507,7 @@ private fun MonthGrid(
                                 date = date,
                                 active = date == activeDate,
                                 today = date == today,
-                                marked = hasService(date, today, tasks, blocks),
+                                marked = date in marked,
                                 onClick = { onDate(date) },
                             )
                         }
@@ -513,7 +533,13 @@ private fun DayCell(
             .size(44.dp)
             .background(if (active) palette.primary else Color.Transparent)
             .then(if (today && !active) Modifier.border(2.dp, palette.text) else Modifier)
-            .selectable(selected = active, onClick = onClick, role = Role.Button),
+            .selectable(selected = active, onClick = onClick, role = Role.Button)
+            .semantics {
+                stateDescription = listOfNotNull(
+                    "today".takeIf { today },
+                    if (marked) "has items" else "nothing scheduled",
+                ).joinToString(", ")
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -595,6 +621,9 @@ private fun DayAgenda(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
+    val listState = rememberLazyListState()
+    // The list is reused across days, so a new day starts at its first stop.
+    LaunchedEffect(date) { listState.scrollToItem(0) }
     val choosing = pending == FabAction.Edit || pending == FabAction.Delete
     val cards = buildList {
         blocks.forEach { block ->
@@ -628,7 +657,7 @@ private fun DayAgenda(
                     priority = task.priority,
                     whenLabel = taskWhenLabel(task),
                     reminder = task.reminder.reminderLabel(),
-                    sort = taskSort(task),
+                    sort = taskSort(task, date),
                     selected = picked,
                     onClick = if (choosing) {
                         { onSelectTask(task) }
@@ -718,6 +747,7 @@ private fun DayAgenda(
         }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
+            state = listState,
             contentPadding = PaddingValues(start = AppMetrics.pageHorizontal, end = AppMetrics.pageHorizontal, top = 4.dp, bottom = 12.dp),
         ) {
             itemsIndexed(stops, key = { _, stop -> if (stop is RouteStop.Stop) stop.card.key else "now" }) { index, stop ->
@@ -773,7 +803,7 @@ private fun RouteTrack(
     val palette = LocalPalette.current
     Text(
         time,
-        modifier = Modifier.width(48.dp).padding(top = 10.dp),
+        modifier = Modifier.widthIn(min = 48.dp).padding(top = 10.dp),
         style = monoStyle(13.sp),
         color = timeColor,
         maxLines = 1,
@@ -892,7 +922,7 @@ private fun NowRow(hours: Float, color: Color, first: Boolean, last: Boolean) {
 
 private fun clock(hours: Float): String {
     val total = (hours * 60f).roundToInt()
-    return "%02d:%02d".format(total / 60, total % 60)
+    return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
 }
 
 private fun ReminderOption.reminderLabel(): String? =
@@ -919,9 +949,10 @@ private fun taskWhenLabel(task: Task): String? {
     }
 }
 
-private fun taskSort(task: Task): Float {
+// A range that began on an earlier day is already running at midnight, so later days list it from 00:00.
+private fun taskSort(task: Task, date: LocalDate): Float {
     val range = task.range
-    if (range != null) return inputToHours(range.startTime)
+    if (range != null) return if (range.startDate < isoDate(date)) 0f else inputToHours(range.startTime)
     val time = task.time
     if (!time.isNullOrBlank()) return parseDisplayTime(time)
     return 48f

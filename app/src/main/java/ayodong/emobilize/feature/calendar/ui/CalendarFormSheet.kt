@@ -32,12 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -67,30 +64,32 @@ fun CalendarFormSheet(
     draft: TaskDraft,
     lockType: Boolean,
     canSubmit: Boolean,
-    saveColor: Color,
     submitLabel: String,
     categories: List<Category>,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val shape = RectangleShape
     val scrimSource = remember { MutableInteractionSource() }
-    val sheetSource = remember { MutableInteractionSource() }
     var showErrors by remember { mutableStateOf(false) }
     val types = if (lockType) listOf(draft.eventType) else EventType.entries.filter { it != EventType.Task }
     Box(
         Modifier
             .fillMaxSize()
             .background(palette.modalBg)
-            .imePadding()
-            .clickable(interactionSource = scrimSource, indication = null, onClick = onDismiss),
+            .imePadding(),
     ) {
+        // The scrim is a sibling under the sheet, not its parent, so taps on the sheet never
+        // dismiss it and the sheet needs no clickable that would merge its labels for TalkBack.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(interactionSource = scrimSource, indication = null, onClickLabel = "Close", onClick = onDismiss),
+        )
         BoxWithConstraints(
             Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .clickable(interactionSource = sheetSource, indication = null) {},
+                .fillMaxWidth(),
         ) {
             Column(
                 Modifier
@@ -263,8 +262,8 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
                     .weight(1f)
                     .clip(RectangleShape)
                     .background(if (selected) color else color.at(0x18))
-                    .clickable { draft.priority = level }
-                    .padding(vertical = 10.dp),
+                    .selectable(selected = selected, role = Role.RadioButton) { draft.priority = level }
+                    .heightIn(min = 48.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -402,11 +401,10 @@ private fun ReminderPicker(draft: TaskDraft) {
             val active = draft.reminder == option
             Box(
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = 48.dp)
                     .background(if (active) palette.primary else palette.card)
                     .border(1.5.dp, if (active) palette.primary else palette.scheme.border)
-                    .clickable { draft.reminder = option }
-                    .semantics { selected = active }
+                    .selectable(selected = active, role = Role.RadioButton) { draft.reminder = option }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -433,16 +431,20 @@ private fun CategoryPicker(draft: TaskDraft, categories: List<Category>) {
         categories.forEach { category ->
             val color = palette.categoryColor(category)
             val selected = draft.category == category
-            Text(
-                text = category.name.uppercase(),
+            Box(
                 modifier = Modifier
-                    .clip(RectangleShape)
+                    .heightIn(min = 48.dp)
                     .background(if (selected) color else color.at(0x18))
-                    .clickable { draft.category = category }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
-                color = if (selected) palette.onDark else color,
-            )
+                    .selectable(selected = selected, role = Role.RadioButton) { draft.category = category }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = category.name.uppercase(),
+                    style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
+                    color = if (selected) palette.onDark else color,
+                )
+            }
         }
     }
 }
