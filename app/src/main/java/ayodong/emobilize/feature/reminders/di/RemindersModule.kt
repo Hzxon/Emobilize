@@ -8,6 +8,6 @@ import ayodong.emobilize.feature.reminders.ui.RemindersViewModel
 
 object RemindersModule {
     fun remindersViewModel(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-        initializer { RemindersViewModel(container.tasks, container.appSettings) }
+        initializer { RemindersViewModel(container.tasks, container.schedule, container.appSettings) }
     }
 }

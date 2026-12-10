@@ -141,6 +141,7 @@ fun AppNavHost(shell: ShellViewModel) {
                 ReminderScreen(
                     tasks = state.tasks,
                     doneIds = state.doneIds,
+                    blocks = state.blocks,
                     notificationsEnabled = state.notificationsEnabled,
                     systemBlocked = systemBlocked,
                     onOpenSystemSettings = {

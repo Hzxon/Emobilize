@@ -30,25 +30,33 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.core.domain.TaskBoard
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
+import ayodong.emobilize.core.model.TimeBlock
 import ayodong.emobilize.core.model.deadlineRank
+import ayodong.emobilize.core.model.formatBlockTime
 import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.isoDate
 import ayodong.emobilize.core.model.parseDisplayTime
 import ayodong.emobilize.core.model.isOverdue
+import ayodong.emobilize.core.notify.upcomingReminders
 import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 @Composable
 fun ReminderScreen(
     tasks: List<Task>,
     doneIds: Set<Long>,
+    blocks: Map<LocalDate, List<TimeBlock>>,
     notificationsEnabled: Boolean,
     systemBlocked: Boolean,
     onOpenSystemSettings: () -> Unit,
@@ -58,11 +66,7 @@ fun ReminderScreen(
 ) {
     val palette = LocalPalette.current
     val now by rememberMinuteClock()
-    val today = now.toLocalDate()
-    val nowHours = now.hour + now.minute / 60f
-    val reminders = tasks
-        .filter { task -> task.id !in doneIds && (task.reminder != ReminderOption.None || !task.time.isNullOrBlank()) }
-        .sortedWith(compareBy({ task -> if (isOverdue(task, nowHours, today)) 0 else 1 }, { task -> deadlineRank(task, today) }))
+    val reminders = reminderItems(tasks, doneIds, blocks, now)
     BackHandler(onBack = onBack)
     Column(
         Modifier
@@ -130,15 +134,13 @@ fun ReminderScreen(
                 contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(reminders, key = { it.id }) { task ->
-                    val overdue = isOverdue(task, nowHours, today)
-                    val dueLabel = reminderDueLabel(task, now)
+                items(reminders, key = { it.key }) { item ->
                     ExpandableReminderCard(
-                        task = task,
-                        isOverdue = overdue,
-                        dueLabel = dueLabel,
-                        onMarkDone = { onMarkDone(task.id) },
-                        onReschedule = { onReschedule(task.id) },
+                        title = item.title,
+                        isOverdue = item.overdue,
+                        dueLabel = item.dueLabel,
+                        onMarkDone = item.taskId?.let { { onMarkDone(it) } },
+                        onReschedule = item.taskId?.let { { onReschedule(it) } },
                     )
                 }
             }
@@ -146,24 +148,66 @@ fun ReminderScreen(
     }
 }
 
+/** One card on the list. [taskId] is null for a time block, which can't be marked done or rescheduled. */
+internal data class ReminderItem(
+    val key: String,
+    val title: String,
+    val dueLabel: String,
+    val overdue: Boolean,
+    val taskId: Long?,
+)
+
+// Overdue tasks first, then tasks and time blocks together by due time. Blocks are listed only while
+// their reminder is still to come, the same rule the notifier uses, so a past block never shows.
+internal fun reminderItems(
+    tasks: List<Task>,
+    doneIds: Set<Long>,
+    blocks: Map<LocalDate, List<TimeBlock>>,
+    now: LocalDateTime,
+): List<ReminderItem> {
+    val today = now.toLocalDate()
+    val nowHours = now.hour + now.minute / 60f
+    val fromTasks = tasks
+        .filter { task -> task.id !in doneIds && (task.reminder != ReminderOption.None || !task.time.isNullOrBlank()) }
+        .map { task ->
+            val overdue = isOverdue(task, nowHours, today)
+            val item = ReminderItem("task-${task.id}", task.name, reminderDueLabel(task, now), overdue, task.id)
+            Triple(if (overdue) 0 else 1, deadlineRank(task, today), item)
+        }
+    val upcoming = upcomingReminders(TaskBoard(emptyList(), emptySet(), emptySet()), blocks, now).mapTo(HashSet()) { it.id }
+    val fromBlocks = blocks.flatMap { (date, list) ->
+        list.filter { it.id in upcoming }.map { block ->
+            val rank = ChronoUnit.DAYS.between(today, date).toInt() * 24 * 60 + (block.start * 60f).roundToInt()
+            Triple(1, rank, ReminderItem("block-${block.id}", block.title, blockDueLabel(date, block, now), false, null))
+        }
+    }
+    return (fromTasks + fromBlocks).sortedWith(compareBy({ it.first }, { it.second })).map { it.third }
+}
+
 // "Due in 25 mins" or "Passed 2 hrs ago" counted from [now], then the due day and time, then
 // the reminder lead when one is set. Without a time there is nothing to count down to.
-internal fun reminderDueLabel(task: Task, now: LocalDateTime): String {
-    val date = task.date
+internal fun reminderDueLabel(task: Task, now: LocalDateTime): String =
+    dueLabel(task.date, task.time?.takeIf { it.isNotBlank() }, task.reminder, now, "Due")
+
+/** The same label for a time block on [date], counting down to its start. */
+internal fun blockDueLabel(date: LocalDate, block: TimeBlock, now: LocalDateTime): String =
+    dueLabel(date, formatBlockTime(block.start), block.reminder, now, "Starts")
+
+private fun dueLabel(date: LocalDate?, time: String?, option: ReminderOption, now: LocalDateTime, verb: String): String {
     val due = listOfNotNull(
         date?.let { formatInputDate(isoDate(it), now.toLocalDate()) },
-        task.time?.takeIf { it.isNotBlank() },
+        time,
     ).joinToString(", ")
-    val reminder = task.reminder.takeIf { it != ReminderOption.None }?.label
-    val hours = task.time?.let { runCatching { parseDisplayTime(it) }.getOrNull() }
+    val reminder = option.takeIf { it != ReminderOption.None }?.label
+    val hours = time?.let { runCatching { parseDisplayTime(it) }.getOrNull() }
     val relative = when {
         date == null -> null
         hours == null -> if (date < now.toLocalDate()) "Deadline passed" else null
         else -> {
             val minutes = Duration.between(now, date.atStartOfDay().plusMinutes((hours * 60f).roundToLong())).toMinutes()
             when {
-                minutes > 0 -> "Due in ${span(minutes)}"
-                minutes == 0L -> "Due now"
+                minutes > 0 -> "$verb in ${span(minutes)}"
+                minutes == 0L -> "$verb now"
                 else -> "Passed ${span(-minutes)} ago"
             }
         }
