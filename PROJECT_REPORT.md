@@ -80,12 +80,12 @@
 
 Kelompok pengembang terdiri dari **4 orang anggota**:
 
-| No | Nama Lengkap | Identitas / Akun Git | Peran Utama dalam Tim |
-|:--:|---|---|---|
-| 1 | **Louis Alexander Andreas** | `LouisAlexanderAndreas` (`louwisa18@gmail.com`) | **Lead Developer / UI & Navigation Architect** |
-| 2 | **Stevent Richardo** | `sterep05` (`steventrichardo020318@gmail.com`) | **Domain & Settings Engineer** |
-| 3 | **Nathan Lee** | `Hzxon` (`nathanlee912007@gmail.com`) | **Repository & Environment Specialist / DevOps** |
-| 4 | **Christian Pratama** *(Anggota ke-4)* | `[Kontributor ke-4]` | **QA & Design System / Component Specialist** |
+| No | Nama Lengkap | NIM | Identitas / Akun Git | Peran Utama dalam Tim |
+|:--:|---|---|---|---|
+| 1 | **Louis Alexander Putra Andreas** | 00000117690 | `LouisAlexanderAndreas` (`louwisa18@gmail.com`) | **Lead Developer / UI & Navigation Architect** |
+| 2 | **Stevent Richardo Putra** | 00000119273 | `sterep05` (`steventrichardo020318@gmail.com`) | **Domain & Settings Engineer** |
+| 3 | **Jiro Nathan Lee** | 00000117431 | `Hzxon` (`nathanlee912007@gmail.com`) | **Repository & Environment Specialist / DevOps** |
+| 4 | **Kurniawan** | 00000114726 | — | **QA & Design System / Component Specialist** |
 
 ---
 
@@ -94,13 +94,13 @@ Kelompok pengembang terdiri dari **4 orang anggota**:
 ### 1. Metode Pembagian Tugas (*Separation of Concerns*)
 Basis kode dibagi menjadi domain tanggung jawab terisolasi untuk menghindari konflik penggabungan kode (*merge conflicts*):
 
-- **Arsitektur Presentasi & Navigasi (Louis Alexander Andreas)**:
+- **Arsitektur Presentasi & Navigasi (Louis Alexander Putra Andreas)**:
   - Mengelola shell navigasi tingkat atas (`EmobilizeApp`, `AppRoute`, `NavHost`), menu radial gestural (`RadialDock`, `RadialMenu`), serta orkestrator state tampilan (`TasksScreen`, `TasksViewModel`).
-- **Logika Bisnis & Pengaturan Sistem (Stevent Richardo)**:
+- **Logika Bisnis & Pengaturan Sistem (Stevent Richardo Putra)**:
   - Mengelola model domain, use case transaksi tugas dan jadwal, serta fitur kustomisasi sistem (`SettingsScreen`, `AppSettings`, `Category`).
-- **Manajemen Repositori & Infrastruktur Build (Nathan Lee)**:
+- **Manajemen Repositori & Infrastruktur Build (Jiro Nathan Lee)**:
   - Mengelola repository GitHub (`Hzxon/Emobilize`), alur percabangan Git, konfigurasi Gradle Android SDK 37, dependensi linting/CI, serta repositori data (`InMemoryTaskRepository`, `InMemoryScheduleRepository`, kini lapisan state di atas Room).
-- **Komponen UI, Desain Sistem & QA (Christian Pratama / Anggota 4)**:
+- **Komponen UI, Desain Sistem & QA (Kurniawan)**:
   - Mengelola aset branding (vektor logo monogram "E"), komponen kartu pengingat notifikasi (`ExpandableReminderCard`), verifikasi token tema, dan penyusunan katalog pratinjau (`Previews.kt`).
 
 ### 2. Sistem Kerja Kelompok (*Working System*)
@@ -117,7 +117,7 @@ Basis kode dibagi menjadi domain tanggung jawab terisolasi untuk menghindari kon
 
 ## d. Specific Task/Contribution of Each Individual Member
 
-### 1. Louis Alexander Andreas (Lead Developer / UI & Navigation Architect)
+### 1. Louis Alexander Putra Andreas (Lead Developer / UI & Navigation Architect)
 - **Central Navigation Architecture**: Merancang dan menerapkan `NavHost` berbasis Jetpack Compose Navigation (`AppRoute.kt`), mengintegrasikan rute layar utama (`Tasks`, `Calendar`) dan overlay dialog (`Settings`, `AddTask`, `EditTask`).
 - **Core Task Management (`TasksScreen.kt` & `TasksViewModel.kt`)**: Membangun antarmuka daftar tugas dengan filter waktu (*Today, Tomorrow, Later*), pengelompokan status (*To-do, Progress, Done*), dan manajemen seleksi tugas.
 - **Physics-based Radial Menu (`RadialMenu.kt`, `RadialDock.kt`)**: Mengimplementasikan menu aksi radial melingkar dengan animasi pegas dinamis (*spring physics*), transisi rotasi ikon, dan deteksi gestur sentuh.
@@ -126,18 +126,18 @@ Basis kode dibagi menjadi domain tanggung jawab terisolasi untuk menghindari kon
 - **Calendar Month/Week (`CalendarScreen.kt`)**: Menghapus pilihan Day dari header dan mengikat panah bulan/tahun ke grid serta tanggal aktif.
 - **Settings switch**: Memindahkan sakelar push notification dari layar pengingat ke Settings dan mengikatnya ke `appSettings.notificationsEnabled`.
 
-### 2. Stevent Richardo (Domain & Settings Engineer)
+### 2. Stevent Richardo Putra (Domain & Settings Engineer)
 - **Settings Screen & Category Editor (`SettingsScreen.kt`)**: Membangun antarmuka pengaturan preferensi aplikasi (opsi tema System/Light/Dark, awal hari kalender Week/Month) serta editor palet warna dan nama kategori (*Study, Work, Health, Personal, University*). Bagian NOTIFICATIONS sekarang menyimpan sakelar push notification bersama preferensi lain.
 - **Domain Use Cases (`TaskUseCases.kt`, `ScheduleUseCases.kt`)**: Membangun lapisan use case untuk operasi data terisolasi (`GetTasksUseCase`, `AddTaskUseCase`, `UpdateTaskUseCase`, `DeleteTaskUseCase`, `SetTaskStatusUseCase`, `PlaceTimeBlockUseCase`, `DeleteTimeBlockUseCase`).
 - **Schedule Calculation & Validation**: Mengembangkan algoritma kalkulasi rank deadline (`deadlineRank()`), logika validasi rentang waktu (`rangeIsValid()`), dan deteksi tugas terlewat (`isOverdue()`).
 
-### 3. Nathan Lee (Repository & Environment Specialist / DevOps)
+### 3. Jiro Nathan Lee (Repository & Environment Specialist / DevOps)
 - **Git Repository & Branch Management**: Menyiapkan dan merapikan repositori GitHub (`Hzxon/Emobilize`), membersihkan redundansi konfigurasi `.gitignore`, dan menjaga kebersihan riwayat commit tim.
 - **Build Environment & Gradle Engineering**: Mengonfigurasi modul Gradle Android (`compileSdk 37`, `minSdk 28`, Java 11), memastikan kompatibilitas plugin Kotlin, dan mengonfigurasi skrip automasi pengujian build (`ci.yml`).
 - **Data Repositories (`InMemoryTaskRepository.kt`, `InMemoryScheduleRepository.kt`)**: Mengimplementasikan abstraksi repositori thread-safe berbasis `StateFlow` untuk data tugas dan jadwal agenda, kini dipakai sebagai lapisan state di atas Room (`RoomRepositories.kt`). Data contoh (`SampleData.kt`) hanya dipakai tes.
 - **Midterm sample and form rules**: Menambah field estimasi menit, data sampel yang lebih lengkap, lalu menghapus `ReminderOption` bawaan agar kartu tugas dan blok kalender tidak menampilkan label pengingat saat pertama dibuka. Tap pada tab yang tersembunyi juga dihentikan.
 
-### 4. Christian Pratama / Anggota ke-4 (QA & Design System / Component Specialist)
+### 4. Kurniawan (QA & Design System / Component Specialist)
 - **Interactive Notification Reminder Card (`ExpandableReminderCard.kt`)**: Mengembangkan komponen kartu pengingat notifikasi interaktif yang dapat di-expand/collapse dengan informasi deadline, countdown, tombol aksi instan (*Mark as done*, *Reschedule*), dan diferensiasi status warna (kuning untuk pengingat aktif, merah untuk deadline terlewat).
 - **Brand Identity & Vector Assets**: Merancang aset vektor monogram logo "E" modern (`ic_emobilize_logo.xml`) dan mengintegrasikannya ke ikon launcher aplikasi (`ic_launcher_foreground.xml`) serta layar splash (`SplashScreen.kt`).
 - **Design System Audit & Visual QA (`Previews.kt`, `DESIGN.md`)**: Memastikan kepatuhan token desain Shadcn (warna netral, Inter Tight typography via `appStyle()`, dan `ShadcnRadius`), serta menyusun kumpulan `@Preview` multi-konfigurasi untuk validasi UI instan di Android Studio.
