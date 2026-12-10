@@ -26,21 +26,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.domain.TaskBoard
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TimeBlock
 import ayodong.emobilize.core.model.deadlineRank
 import ayodong.emobilize.core.model.formatBlockTime
-import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.isoDate
 import ayodong.emobilize.core.model.parseDisplayTime
 import ayodong.emobilize.core.model.isOverdue
 import ayodong.emobilize.core.notify.upcomingReminders
+import ayodong.emobilize.core.ui.component.formatInputDate
 import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
@@ -87,10 +90,10 @@ fun ReminderScreen(
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.text)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = palette.text)
             }
             Text(
-                "Reminders",
+                stringResource(R.string.header_reminders),
                 modifier = Modifier.padding(start = 8.dp),
                 style = appStyle(24.sp, FontWeight.SemiBold, lineHeight = 32.sp),
                 color = palette.text,
@@ -99,13 +102,13 @@ fun ReminderScreen(
         if (notificationsEnabled && systemBlocked) {
             // Android drops our notifications, so the reminders below would never fire.
             Text(
-                "Android blocks notifications for Emobilize, so these reminders will not ring.",
+                stringResource(R.string.reminders_blocked),
                 modifier = Modifier.padding(top = 28.dp),
                 style = appStyle(15.sp, FontWeight.Medium),
                 color = palette.danger,
             )
             Text(
-                "ALLOW IN SETTINGS",
+                stringResource(R.string.reminders_allow_in_settings),
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .border(2.dp, palette.text)
@@ -117,14 +120,14 @@ fun ReminderScreen(
         }
         if (!notificationsEnabled) {
             Text(
-                "Notifications are off. Turn them on to preview reminders.",
+                stringResource(R.string.reminders_off),
                 modifier = Modifier.padding(top = 28.dp),
                 style = appStyle(15.sp, FontWeight.Medium),
                 color = palette.textMuted,
             )
         } else if (reminders.isEmpty()) {
             Text(
-                "No reminders right now.",
+                stringResource(R.string.reminders_empty),
                 modifier = Modifier.padding(top = 28.dp),
                 style = appStyle(15.sp, FontWeight.Medium),
                 color = palette.textMuted,
@@ -138,7 +141,7 @@ fun ReminderScreen(
                     ExpandableReminderCard(
                         title = item.title,
                         isOverdue = item.overdue,
-                        dueLabel = item.dueLabel,
+                        dueLabel = item.dueLabel.text(),
                         onMarkDone = item.taskId?.let { { onMarkDone(it) } },
                         onReschedule = item.taskId?.let { { onReschedule(it) } },
                     )
@@ -152,7 +155,7 @@ fun ReminderScreen(
 internal data class ReminderItem(
     val key: String,
     val title: String,
-    val dueLabel: String,
+    val dueLabel: DueLabel,
     val overdue: Boolean,
     val taskId: Long?,
 )
@@ -184,41 +187,75 @@ internal fun reminderItems(
     return (fromTasks + fromBlocks).sortedWith(compareBy({ it.first }, { it.second })).map { it.third }
 }
 
+/** What a reminder card says about when it is due; [text] turns it into words. */
+internal data class DueLabel(
+    val relative: Relative?,
+    val date: LocalDate?,
+    val today: LocalDate,
+    val time: String?,
+    val lead: ReminderOption?,
+)
+
+internal data class Span(val unit: ChronoUnit, val count: Long)
+
+internal sealed interface Relative {
+    data class In(val starts: Boolean, val span: Span) : Relative
+    data class Now(val starts: Boolean) : Relative
+    data class Ago(val span: Span) : Relative
+    data object DeadlinePassed : Relative
+}
+
 // "Due in 25 mins" or "Passed 2 hrs ago" counted from [now], then the due day and time, then
 // the reminder lead when one is set. Without a time there is nothing to count down to.
-internal fun reminderDueLabel(task: Task, now: LocalDateTime): String =
-    dueLabel(task.date, task.time?.takeIf { it.isNotBlank() }, task.reminder, now, "Due")
+internal fun reminderDueLabel(task: Task, now: LocalDateTime): DueLabel =
+    dueLabel(task.date, task.time?.takeIf { it.isNotBlank() }, task.reminder, now, starts = false)
 
 /** The same label for a time block on [date], counting down to its start. */
-internal fun blockDueLabel(date: LocalDate, block: TimeBlock, now: LocalDateTime): String =
-    dueLabel(date, formatBlockTime(block.start), block.reminder, now, "Starts")
+internal fun blockDueLabel(date: LocalDate, block: TimeBlock, now: LocalDateTime): DueLabel =
+    dueLabel(date, formatBlockTime(block.start), block.reminder, now, starts = true)
 
-private fun dueLabel(date: LocalDate?, time: String?, option: ReminderOption, now: LocalDateTime, verb: String): String {
-    val due = listOfNotNull(
-        date?.let { formatInputDate(isoDate(it), now.toLocalDate()) },
-        time,
-    ).joinToString(", ")
-    val reminder = option.takeIf { it != ReminderOption.None }?.label
+private fun dueLabel(date: LocalDate?, time: String?, option: ReminderOption, now: LocalDateTime, starts: Boolean): DueLabel {
     val hours = time?.let { runCatching { parseDisplayTime(it) }.getOrNull() }
     val relative = when {
         date == null -> null
-        hours == null -> if (date < now.toLocalDate()) "Deadline passed" else null
+        hours == null -> if (date < now.toLocalDate()) Relative.DeadlinePassed else null
         else -> {
             val minutes = Duration.between(now, date.atStartOfDay().plusMinutes((hours * 60f).roundToLong())).toMinutes()
             when {
-                minutes > 0 -> "$verb in ${span(minutes)}"
-                minutes == 0L -> "$verb now"
-                else -> "Passed ${span(-minutes)} ago"
+                minutes > 0 -> Relative.In(starts, span(minutes))
+                minutes == 0L -> Relative.Now(starts)
+                else -> Relative.Ago(span(-minutes))
             }
         }
     }
-    return listOfNotNull(relative, due.ifBlank { null }, reminder).joinToString(" • ")
+    return DueLabel(relative, date, now.toLocalDate(), time, option.takeIf { it != ReminderOption.None })
 }
 
-private fun span(minutes: Long): String = when {
-    minutes < 60 -> count(minutes, "min")
-    minutes < 24 * 60 -> count(minutes / 60, "hr")
-    else -> count(minutes / (24 * 60), "day")
+private fun span(minutes: Long): Span = when {
+    minutes < 60 -> Span(ChronoUnit.MINUTES, minutes)
+    minutes < 24 * 60 -> Span(ChronoUnit.HOURS, minutes / 60)
+    else -> Span(ChronoUnit.DAYS, minutes / (24 * 60))
 }
 
-private fun count(n: Long, unit: String) = if (n == 1L) "$n $unit" else "$n ${unit}s"
+@Composable
+internal fun Span.text(): String {
+    val plural = when (unit) {
+        ChronoUnit.MINUTES -> R.plurals.reminders_span_minutes
+        ChronoUnit.HOURS -> R.plurals.reminders_span_hours
+        else -> R.plurals.reminders_span_days
+    }
+    return pluralStringResource(plural, count.toInt(), count.toInt())
+}
+
+@Composable
+internal fun DueLabel.text(): String {
+    val due = listOfNotNull(date?.let { formatInputDate(isoDate(it), today) }, time).joinToString(", ")
+    val relativeText = when (relative) {
+        null -> null
+        is Relative.In -> stringResource(if (relative.starts) R.string.reminders_starts_in else R.string.reminders_due_in, relative.span.text())
+        is Relative.Now -> stringResource(if (relative.starts) R.string.reminders_starts_now else R.string.reminders_due_now)
+        is Relative.Ago -> stringResource(R.string.reminders_passed_ago, relative.span.text())
+        Relative.DeadlinePassed -> stringResource(R.string.reminders_deadline_passed)
+    }
+    return listOfNotNull(relativeText, due.ifBlank { null }, lead?.let { stringResource(it.label) }).joinToString(" • ")
+}

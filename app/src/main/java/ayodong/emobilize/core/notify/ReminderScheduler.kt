@@ -77,7 +77,7 @@ class ReminderScheduler(
             .setData("emobilize://reminder/${reminder.id}".toUri())
             .putExtra(ExtraId, reminder.id)
             .putExtra(ExtraTitle, reminder.title)
-            .putExtra(ExtraText, reminder.text)
+            .putExtra(ExtraText, context.getString(reminder.textRes, reminder.time))
         return PendingIntent.getBroadcast(
             context,
             0,

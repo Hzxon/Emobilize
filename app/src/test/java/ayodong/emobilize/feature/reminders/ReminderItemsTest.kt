@@ -8,7 +8,10 @@ import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TimeBlock
+import ayodong.emobilize.feature.reminders.ui.DueLabel
+import ayodong.emobilize.feature.reminders.ui.Relative
 import ayodong.emobilize.feature.reminders.ui.RemindersViewModel
+import ayodong.emobilize.feature.reminders.ui.Span
 import ayodong.emobilize.feature.reminders.ui.reminderItems
 import ayodong.emobilize.testing.MainDispatcherRule
 import org.junit.Assert.assertEquals
@@ -16,6 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 class ReminderItemsTest {
     @get:Rule
@@ -56,7 +60,10 @@ class ReminderItemsTest {
         assertEquals(listOf("task-2", "block-201", "task-1"), items.map { it.key })
         val block = items[1]
         assertEquals("Standup", block.title)
-        assertEquals("Starts in 2 hrs • Today, 11 AM • 10 minutes before", block.dueLabel)
+        assertEquals(
+            DueLabel(Relative.In(true, Span(ChronoUnit.HOURS, 2)), today, today, "11 AM", ReminderOption.TenMinutesBefore),
+            block.dueLabel,
+        )
         assertNull(block.taskId)
     }
 }

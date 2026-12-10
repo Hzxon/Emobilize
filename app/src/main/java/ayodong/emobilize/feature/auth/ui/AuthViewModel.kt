@@ -1,7 +1,9 @@
 package ayodong.emobilize.feature.auth.ui
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ayodong.emobilize.R
 import ayodong.emobilize.feature.auth.domain.AuthError
 import ayodong.emobilize.feature.auth.domain.AuthOutcome
 import ayodong.emobilize.feature.auth.domain.LoginUseCase
@@ -15,6 +17,20 @@ import kotlinx.coroutines.launch
 
 enum class AuthPage { Login, Register }
 
+enum class AuthMessage(@StringRes val res: Int) {
+    EnterName(R.string.auth_error_enter_name),
+    EnterEmail(R.string.auth_error_enter_email),
+    InvalidEmail(R.string.auth_error_invalid_email),
+    EnterPassword(R.string.auth_error_enter_password),
+    ShortPassword(R.string.auth_error_short_password),
+    ConfirmPassword(R.string.auth_error_confirm_password),
+    PasswordMismatch(R.string.auth_error_password_mismatch),
+    EmailTaken(R.string.auth_error_email_taken),
+    WrongCredentials(R.string.auth_error_wrong_credentials),
+    ConfirmEmail(R.string.auth_error_confirm_email),
+    Offline(R.string.auth_error_offline),
+}
+
 data class AuthUiState(
     val page: AuthPage = AuthPage.Login,
     val signedIn: Boolean = false,
@@ -22,10 +38,10 @@ data class AuthUiState(
     val email: String = "",
     val password: String = "",
     val confirm: String = "",
-    val nameError: String? = null,
-    val emailError: String? = null,
-    val passwordError: String? = null,
-    val confirmError: String? = null,
+    val nameError: AuthMessage? = null,
+    val emailError: AuthMessage? = null,
+    val passwordError: AuthMessage? = null,
+    val confirmError: AuthMessage? = null,
     val busy: Boolean = false,
 )
 
@@ -57,7 +73,7 @@ class AuthViewModel(
         val current = state.value
         val checked = current.copy(
             emailError = emailProblem(current.email),
-            passwordError = if (current.password.isEmpty()) "Enter your password" else null,
+            passwordError = if (current.password.isEmpty()) AuthMessage.EnterPassword else null,
         )
         if (checked.emailError != null || checked.passwordError != null) {
             state.value = checked
@@ -78,16 +94,16 @@ class AuthViewModel(
     fun submitRegister() {
         val current = state.value
         val checked = current.copy(
-            nameError = if (current.name.isBlank()) "Enter your name" else null,
+            nameError = if (current.name.isBlank()) AuthMessage.EnterName else null,
             emailError = emailProblem(current.email),
             passwordError = when {
-                current.password.isEmpty() -> "Enter your password"
-                current.password.length < 6 -> "Use at least 6 characters"
+                current.password.isEmpty() -> AuthMessage.EnterPassword
+                current.password.length < 6 -> AuthMessage.ShortPassword
                 else -> null
             },
             confirmError = when {
-                current.confirm.isEmpty() -> "Confirm your password"
-                current.confirm != current.password -> "Passwords do not match"
+                current.confirm.isEmpty() -> AuthMessage.ConfirmPassword
+                current.confirm != current.password -> AuthMessage.PasswordMismatch
                 else -> null
             },
         )
@@ -124,20 +140,20 @@ class AuthViewModel(
             confirmError = null,
         )
 
-    private fun emailProblem(value: String): String? {
+    private fun emailProblem(value: String): AuthMessage? {
         val trimmed = value.trim()
-        if (trimmed.isEmpty()) return "Enter your email"
-        if (!isEmail(trimmed)) return "Enter a valid email"
+        if (trimmed.isEmpty()) return AuthMessage.EnterEmail
+        if (!isEmail(trimmed)) return AuthMessage.InvalidEmail
         return null
     }
 
-    private fun message(error: AuthError): String = when (error) {
-        AuthError.InvalidName -> "Enter your name"
-        AuthError.InvalidEmail -> "Enter a valid email"
-        AuthError.ShortPassword -> "Use at least 6 characters"
-        AuthError.EmailTaken -> "That email is already registered"
-        AuthError.WrongCredentials -> "Email or password is incorrect"
-        AuthError.ConfirmEmail -> "Open the link we emailed you, then log in"
-        AuthError.Offline -> "Can't reach the server. Check your connection, or tap Skip"
+    private fun message(error: AuthError): AuthMessage = when (error) {
+        AuthError.InvalidName -> AuthMessage.EnterName
+        AuthError.InvalidEmail -> AuthMessage.InvalidEmail
+        AuthError.ShortPassword -> AuthMessage.ShortPassword
+        AuthError.EmailTaken -> AuthMessage.EmailTaken
+        AuthError.WrongCredentials -> AuthMessage.WrongCredentials
+        AuthError.ConfirmEmail -> AuthMessage.ConfirmEmail
+        AuthError.Offline -> AuthMessage.Offline
     }
 }

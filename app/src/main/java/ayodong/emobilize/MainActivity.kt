@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
     // The reminder receiver checks the permission before posting; a refusal only needs explaining.
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
-            Toast.makeText(this, "Reminders stay silent until notifications are allowed in Android settings", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.notify_permission_denied), Toast.LENGTH_LONG).show()
         }
     }
 

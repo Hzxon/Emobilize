@@ -22,9 +22,7 @@ class SyncStateTest {
 
     @Test
     fun unsyncedRowsShowPending() {
-        val state = signedIn.copy(pending = 2)
-        assertEquals(SyncStatus.Pending, state.status)
-        assertEquals("2 changes wait to sync", state.label())
+        assertEquals(SyncStatus.Pending, signedIn.copy(pending = 2).status)
     }
 
     @Test

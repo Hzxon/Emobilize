@@ -10,11 +10,8 @@ import ayodong.emobilize.feature.settings.domain.LineEdits
 import ayodong.emobilize.feature.settings.domain.SaveResult
 import ayodong.emobilize.feature.settings.domain.SaveSettingsUseCase
 import ayodong.emobilize.feature.settings.ui.SettingsViewModel
-import ayodong.emobilize.feature.settings.ui.message
 import ayodong.emobilize.testing.MainDispatcherRule
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,19 +29,16 @@ class SettingsViewModelTest {
     )
 
     @Test
-    fun refusedSaveHasAMessageForTheScreen() {
+    fun refusedSaveReportsWhy() {
         val clash = Category.defaults.map { if (it.id == Category.Work.id) it.copy(code = "S") else it }
         val result = viewModel.save(AppSettings(), LineEdits(clash))
 
         assertEquals(SaveResult.DuplicateCode("S"), result)
-        assertNotNull(result.message())
-        assertNotNull(SaveResult.InvalidLine.message())
-        assertNotNull(SaveResult.LastLine.message())
         assertEquals(Category.defaults, categories.categories.value)
     }
 
     @Test
-    fun savedHasNoMessage() {
-        assertNull(viewModel.save(AppSettings(), LineEdits(Category.defaults)).message())
+    fun cleanSaveReportsSaved() {
+        assertEquals(SaveResult.Saved, viewModel.save(AppSettings(), LineEdits(Category.defaults)))
     }
 }

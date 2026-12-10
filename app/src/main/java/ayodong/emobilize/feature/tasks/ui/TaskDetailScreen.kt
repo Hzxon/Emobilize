@@ -1,5 +1,10 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import ayodong.emobilize.R
+import ayodong.emobilize.core.ui.component.deadlineLabel
+import ayodong.emobilize.core.ui.component.formatInputDate
 import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -56,7 +61,6 @@ import androidx.compose.ui.unit.sp
 import ayodong.emobilize.core.model.FilterKey
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
-import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.formatInputTime
 import ayodong.emobilize.core.model.inputToHours
 import ayodong.emobilize.core.model.isOverdue
@@ -116,11 +120,11 @@ fun TaskDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = palette.boardText)
-                    Text("BOARD", style = appStyle(13.sp, FontWeight.Bold, letterSpacing = 1.sp), color = palette.boardText)
+                    Text(stringResource(R.string.tasks_ticket_board), style = appStyle(13.sp, FontWeight.Bold, letterSpacing = 1.sp), color = palette.boardText)
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "TKT ${ticketNumber(taskId)} · ${now.format(ticketDate).uppercase(Locale.US)}",
+                    stringResource(R.string.tasks_ticket_header, ticketNumber(taskId), now.format(ticketDate).uppercase(Locale.US)),
                     style = monoStyle(12.sp, FontWeight.Medium),
                     color = palette.boardMuted,
                 )
@@ -136,20 +140,20 @@ fun TaskDetailScreen(
             ) {
                 when {
                     !lookedUp -> Text(
-                        "Loading task",
+                        stringResource(R.string.tasks_ticket_loading),
                         modifier = Modifier.padding(18.dp),
                         style = appStyle(16.sp, FontWeight.Medium),
                         color = palette.signalInk,
                     )
                     task == null -> Column(Modifier.padding(18.dp)) {
                         Text(
-                            "This ticket is no longer valid.",
+                            stringResource(R.string.tasks_ticket_invalid),
                             style = appStyle(22.sp, FontWeight.ExtraBold, lineHeight = 28.sp),
                             color = palette.signalInk,
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "The task may have been deleted.",
+                            stringResource(R.string.tasks_ticket_invalid_hint),
                             style = appStyle(14.sp, FontWeight.Medium),
                             color = TicketMuted,
                         )
@@ -162,7 +166,7 @@ fun TaskDetailScreen(
                 Spacer(Modifier.height(20.dp))
                 if (task != null) {
                     TicketButton(
-                        label = "Edit this ticket",
+                        label = stringResource(R.string.tasks_ticket_edit),
                         container = palette.signal,
                         content = palette.signalInk,
                         onClick = onEdit,
@@ -170,7 +174,7 @@ fun TaskDetailScreen(
                     Spacer(Modifier.height(10.dp))
                 }
                 TicketButton(
-                    label = "Close",
+                    label = stringResource(R.string.tasks_ticket_close),
                     container = Color.Transparent,
                     content = palette.boardText,
                     onClick = onBack,
@@ -185,6 +189,15 @@ private val TicketInk = Color(0xFF111214)
 private val TicketMuted = Color(0xFF4A4D55)
 private val TicketRule = Color(0xFFC9CDD3)
 
+private enum class Fact(@StringRes val label: Int) {
+    Depart(R.string.tasks_fact_depart),
+    Date(R.string.tasks_fact_date),
+    Trip(R.string.tasks_fact_trip),
+    Platform(R.string.tasks_fact_platform),
+    Class(R.string.tasks_fact_class),
+    Alert(R.string.tasks_fact_alert),
+}
+
 @Composable
 private fun Ticket(
     task: Task,
@@ -196,13 +209,14 @@ private fun Ticket(
     val line = task.category?.let { palette.categoryColor(it) } ?: palette.boardGone
     val overdue = !done && isOverdue(departureOf(task), now.hour + now.minute / 60f, now.toLocalDate())
     val (stamp, stampColor) = when {
-        done -> "ARRIVED" to Color(0xFF0057B8)
-        inProgress -> "BOARDING" to Color(0xFF007A4D)
-        overdue -> "DELAYED" to Color(0xFFC4161C)
-        else -> "ON TIME" to TicketInk
+        done -> stringResource(R.string.tasks_ticket_arrived) to Color(0xFF0057B8)
+        inProgress -> stringResource(R.string.tasks_status_boarding) to Color(0xFF007A4D)
+        overdue -> stringResource(R.string.tasks_status_delayed) to Color(0xFFC4161C)
+        else -> stringResource(R.string.tasks_status_on_time) to TicketInk
     }
-    val from = if (inProgress) "Started" else "To-do"
-    val journey = if (task.range != null) "Through journey" else "Single journey"
+    val statusDescription = stringResource(R.string.tasks_ticket_status, stamp)
+    val from = stringResource(if (inProgress) R.string.tasks_ticket_started else R.string.tasks_ticket_todo)
+    val journey = stringResource(if (task.range != null) R.string.tasks_ticket_through else R.string.tasks_ticket_single)
 
     Row(
         Modifier
@@ -225,14 +239,14 @@ private fun Ticket(
         }
         Column(Modifier.weight(1f)) {
             Text(
-                "${(task.category?.name ?: "No").uppercase(Locale.US)} LINE",
+                stringResource(R.string.tasks_ticket_line, (task.category?.name ?: stringResource(R.string.tasks_line_none)).uppercase(Locale.US)),
                 style = appStyle(12.sp, FontWeight.Bold, letterSpacing = 1.5.sp),
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                listOfNotNull(journey, task.priority?.let { "${it.name} priority" }).joinToString(" · "),
+                listOfNotNull(journey, task.priority?.let { stringResource(R.string.tasks_ticket_priority, stringResource(it.label)) }).joinToString(" · "),
                 style = appStyle(13.sp),
                 color = Color.White.copy(alpha = 0.9f),
                 maxLines = 1,
@@ -243,7 +257,7 @@ private fun Ticket(
     Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f)) {
-                FactLabel("FROM")
+                FactLabel(stringResource(R.string.form_from))
                 Text(from, style = appStyle(22.sp, FontWeight.ExtraBold), color = TicketInk)
             }
             Canvas(Modifier.size(width = 40.dp, height = 16.dp)) {
@@ -254,8 +268,8 @@ private fun Ticket(
                 drawLine(TicketInk, Offset(size.width - 10.dp.toPx(), size.height - 2.dp.toPx()), Offset(size.width - 4.dp.toPx(), y), stroke)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                FactLabel("TO")
-                Text("Done", style = appStyle(22.sp, FontWeight.ExtraBold), color = TicketInk)
+                FactLabel(stringResource(R.string.form_to))
+                Text(stringResource(R.string.tasks_ticket_done), style = appStyle(22.sp, FontWeight.ExtraBold), color = TicketInk)
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -274,29 +288,30 @@ private fun Ticket(
             )
         }
         Spacer(Modifier.height(18.dp))
+        val none = stringResource(R.string.tasks_fact_none)
         val facts = listOf(
-            "DEPART" to (departure(task) ?: "ANY"),
-            "DATE" to (dateLabel(task) ?: "NONE"),
-            "TRIP" to (trip(task) ?: "NONE"),
-            "PLATFORM" to (task.category?.name ?: "NONE"),
-            "CLASS" to (task.priority?.name ?: "NONE"),
-            "ALERT" to if (task.reminder == ReminderOption.None) "NONE" else task.reminder.label,
+            Fact.Depart to (departure(task) ?: stringResource(R.string.tasks_fact_any)),
+            Fact.Date to (dateLabel(task) ?: none),
+            Fact.Trip to (trip(task) ?: none),
+            Fact.Platform to (task.category?.name ?: none),
+            Fact.Class to (task.priority?.let { stringResource(it.label) } ?: none),
+            Fact.Alert to if (task.reminder == ReminderOption.None) none else stringResource(task.reminder.label),
         )
         facts.chunked(3).forEachIndexed { index, row ->
             if (index > 0) Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (label, value) ->
+                row.forEach { (fact, value) ->
                     Column(
                         Modifier
                             .weight(1f)
                             .semantics(mergeDescendants = true) {},
                     ) {
-                        FactLabel(label)
+                        FactLabel(stringResource(fact.label))
                         Spacer(Modifier.height(3.dp))
                         Text(
                             value.uppercase(Locale.US),
                             style = monoStyle(15.sp),
-                            color = if (label == "DEPART" && overdue) Color(0xFFC4161C) else TicketInk,
+                            color = if (fact == Fact.Depart && overdue) Color(0xFFC4161C) else TicketInk,
                             maxLines = 2,
                         )
                     }
@@ -350,7 +365,7 @@ private fun Ticket(
                 .rotate(-6f)
                 .size(width = 96.dp, height = 54.dp)
                 .border(3.dp, stampColor)
-                .semantics { contentDescription = "Status: $stamp" },
+                .semantics { contentDescription = statusDescription },
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -402,20 +417,22 @@ internal fun departure(task: Task): String? {
     }
 }
 
+@Composable
 private fun dateLabel(task: Task): String? {
     val range = task.range
     return when {
         range != null -> formatInputDate(range.startDate)
-        task.filterKey() == FilterKey.Today && task.deadline.isBlank() -> null
-        else -> task.deadline.takeIf { it.isNotBlank() }
+        task.filterKey() == FilterKey.Today && task.deadlineLabel().isBlank() -> null
+        else -> task.deadlineLabel().takeIf { it.isNotBlank() }
     }
 }
 
+@Composable
 private fun trip(task: Task): String? {
     val range = task.range
     val minutes = when {
         range != null && range.startDate != range.endDate ->
-            return "To ${formatInputDate(range.endDate)}, ${formatInputTime(range.endTime)}"
+            return stringResource(R.string.tasks_ticket_trip_to, formatInputDate(range.endDate), formatInputTime(range.endTime))
         range != null -> ((inputToHours(range.endTime) - inputToHours(range.startTime)) * 60f).roundToInt()
         task.estimateMinutes != null -> task.estimateMinutes
         else -> return null

@@ -1,3 +1,372 @@
 <resources>
     <string name="app_name">Emobilize</string>
+
+    <!-- Auth -->
+    <string name="auth_subtitle_login">Log in to continue</string>
+    <string name="auth_subtitle_register">Create an account</string>
+    <string name="auth_name">Name</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_confirm_password">Confirm password</string>
+    <string name="auth_log_in">Log in</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_skip">Skip</string>
+    <string name="auth_need_account">Need an account?</string>
+    <string name="auth_register">Register</string>
+    <string name="auth_have_account">Already have an account?</string>
+    <string name="auth_error_enter_name">Enter your name</string>
+    <string name="auth_error_enter_email">Enter your email</string>
+    <string name="auth_error_invalid_email">Enter a valid email</string>
+    <string name="auth_error_enter_password">Enter your password</string>
+    <string name="auth_error_short_password">Use at least 6 characters</string>
+    <string name="auth_error_confirm_password">Confirm your password</string>
+    <string name="auth_error_password_mismatch">Passwords do not match</string>
+    <string name="auth_error_email_taken">That email is already registered</string>
+    <string name="auth_error_wrong_credentials">Email or password is incorrect</string>
+    <string name="auth_error_confirm_email">Open the link we emailed you, then log in</string>
+    <string name="auth_error_offline">Can\'t reach the server. Check your connection, or tap Skip</string>
+
+    <!-- Sync -->
+    <string name="sync_label_local_only">Saved on this phone only</string>
+    <plurals name="sync_label_offline_pending">
+        <item quantity="one">Offline, %d change waits to sync</item>
+        <item quantity="other">Offline, %d changes wait to sync</item>
+    </plurals>
+    <string name="sync_label_offline_synced">Offline, all changes synced</string>
+    <string name="sync_label_syncing">Syncing</string>
+    <string name="sync_label_failed">Sync failed, retrying soon</string>
+    <plurals name="sync_label_pending">
+        <item quantity="one">%d change waits to sync</item>
+        <item quantity="other">%d changes wait to sync</item>
+    </plurals>
+    <string name="sync_label_synced">All changes synced</string>
+    <string name="sync_badge_offline_pending">OFFLINE %d</string>
+    <string name="sync_badge_offline">OFFLINE</string>
+    <string name="sync_badge_syncing">SYNCING</string>
+    <string name="sync_badge_retry">RETRY</string>
+    <string name="sync_badge_pending">%d PENDING</string>
+    <string name="sync_badge_synced">SYNCED</string>
+    <string name="sync_now">Sync now</string>
+
+    <!-- Reminder notifications -->
+    <string name="notify_channel_reminders">Reminders</string>
+    <string name="reminder_notify_due">Due %1$s</string>
+    <string name="reminder_notify_starts">Starts %1$s</string>
+
+    <!-- Common -->
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_undo">Undo</string>
+    <string name="common_date">Date</string>
+    <string name="common_time">Time</string>
+    <string name="common_save">Save</string>
+    <string name="common_save_changes">Save Changes</string>
+
+    <!-- Shell and dock -->
+    <string name="header_reminders">Reminders</string>
+    <string name="header_settings">Settings</string>
+    <string name="undo_task_deleted">Task deleted</string>
+    <string name="undo_block_deleted">Block deleted</string>
+    <string name="action_add">Add</string>
+    <string name="action_update">Update</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="radial_picked">\u2192 %1$s</string>
+    <string name="radial_slide_to_select">SLIDE TO SELECT</string>
+    <string name="radial_close_actions">Close actions</string>
+    <string name="radial_go_route_map">Go to Route map</string>
+    <string name="radial_go_departures">Go to Departures</string>
+    <string name="radial_open_actions">Open actions</string>
+    <string name="notify_permission_denied">Reminders stay silent until notifications are allowed in Android settings</string>
+    <string name="signout_dialog_title">Sign out without syncing?</string>
+    <plurals name="signout_dialog_text">
+        <item quantity="one">Sync failed, so %d unsynced change on this phone will be discarded.</item>
+        <item quantity="other">Sync failed, so %d unsynced changes on this phone will be discarded.</item>
+    </plurals>
+    <string name="signout_dialog_confirm">Sign out</string>
+    <string name="task_form_edit_title">Edit Task</string>
+
+    <!-- Form validation -->
+    <string name="form_error_title">Enter a title</string>
+    <string name="form_error_whole_numbers">Use whole numbers only</string>
+    <string name="form_error_minutes_range">Enter 1 to 1440 minutes</string>
+    <string name="form_error_end_before_start">End time must be after start time</string>
+
+    <!-- Dates, priorities and enum labels -->
+    <string name="common_today">Today</string>
+    <string name="common_tomorrow">Tomorrow</string>
+    <string name="event_type_event">Event</string>
+    <string name="event_type_task">Task</string>
+    <string name="event_type_regular_schedule">Regular Schedule</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="reminder_option_none">None</string>
+    <string name="reminder_option_at_deadline">At deadline</string>
+    <string name="reminder_option_10_minutes">10 minutes before</string>
+    <string name="reminder_option_1_hour">1 hour before</string>
+    <string name="reminder_option_1_day">1 day before</string>
+
+    <!-- Reminder due labels -->
+    <plurals name="reminders_span_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d mins</item>
+    </plurals>
+    <plurals name="reminders_span_hours">
+        <item quantity="one">%d hr</item>
+        <item quantity="other">%d hrs</item>
+    </plurals>
+    <plurals name="reminders_span_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="reminders_due_in">Due in %1$s</string>
+    <string name="reminders_starts_in">Starts in %1$s</string>
+    <string name="reminders_due_now">Due now</string>
+    <string name="reminders_starts_now">Starts now</string>
+    <string name="reminders_passed_ago">Passed %1$s ago</string>
+    <string name="reminders_deadline_passed">Deadline passed</string>
+
+    <!-- Tasks: board -->
+    <string name="undo_task_done">Task done</string>
+    <string name="tasks_filter_today">Today</string>
+    <string name="tasks_filter_upcoming">Upcoming</string>
+    <string name="tasks_filter_no_date">No date</string>
+    <string name="tasks_departures">DEPARTURES</string>
+    <string name="tasks_mark_done">Mark done</string>
+    <string name="tasks_delete_task">Delete task</string>
+    <string name="tasks_edit_task">Edit task</string>
+    <string name="tasks_start">Start</string>
+    <string name="tasks_status_departed">DEPARTED</string>
+    <string name="tasks_status_boarding">BOARDING</string>
+    <string name="tasks_status_delayed">DELAYED</string>
+    <string name="tasks_status_on_time">ON TIME</string>
+    <string name="tasks_status_any_time">ANY TIME</string>
+    <string name="tasks_day_no_date">NO DATE</string>
+    <string name="tasks_day_tomorrow">TOMORROW \u00B7 %1$s</string>
+    <string name="tasks_column_time">TIME</string>
+    <string name="tasks_column_destination">DESTINATION</string>
+    <string name="tasks_column_line">LN</string>
+    <string name="tasks_column_status">STATUS</string>
+    <string name="tasks_line_description">%1$s line</string>
+    <string name="tasks_line_none">No</string>
+    <string name="tasks_next">Next: %1$s</string>
+    <string name="tasks_departed_count">%1$d of %2$d departed</string>
+    <string name="tasks_empty_none_title">NO SERVICES YET</string>
+    <string name="tasks_empty_none_body">Add your first task and it shows up here.</string>
+    <string name="tasks_empty_all_done_title">ALL DEPARTED</string>
+    <string name="tasks_empty_all_done_body">Every task in this view is done.</string>
+    <string name="tasks_empty_today_title">NO DEPARTURES TODAY</string>
+    <string name="tasks_empty_today_body">Tasks with today\'s date land here.</string>
+    <string name="tasks_empty_upcoming_title">NOTHING UPCOMING</string>
+    <string name="tasks_empty_upcoming_body">Tasks dated after today land here, grouped by day.</string>
+    <string name="tasks_empty_no_date_title">NO UNDATED TASKS</string>
+    <string name="tasks_empty_no_date_body">Tasks without a date land here.</string>
+    <string name="tasks_empty_else_title">NO DEPARTURES</string>
+    <string name="tasks_empty_else_body">Add a task to get started.</string>
+    <string name="tasks_add_task">Add a task</string>
+    <string name="tasks_add_first_task">Add your first task</string>
+    <string name="tasks_route_complete">Route complete</string>
+    <string name="tasks_last_service">The last service has left.</string>
+    <plurals name="tasks_last_service_done">
+        <item quantity="one">The one task in this view is done.</item>
+        <item quantity="other">All %d tasks in this view are done.</item>
+    </plurals>
+    <string name="tasks_schedule_new">Schedule a new task</string>
+    <string name="tasks_swipe_departed">DEPARTED</string>
+    <string name="tasks_swipe_cancel">CANCEL</string>
+    <string name="tasks_select_edit">Select a card to edit</string>
+    <string name="tasks_select_delete">Select a card to delete</string>
+    <string name="tasks_select_update">Select a card to update status</string>
+    <string name="tasks_select_card">Select a card</string>
+    <string name="tasks_wait_minutes">%1$d min</string>
+    <string name="tasks_wait_hours">%1$d h</string>
+    <string name="tasks_wait_hours_minutes">%1$d h %2$d min</string>
+    <string name="tasks_until">until %1$s %2$s</string>
+
+    <!-- Tasks: forms (shared with the calendar form) -->
+    <string name="common_cancel_upper">CANCEL</string>
+    <string name="form_title">Title</string>
+    <string name="form_description">Description</string>
+    <string name="form_estimate">Estimate (minutes)</string>
+    <string name="form_category">Category</string>
+    <string name="form_priority">Priority</string>
+    <string name="form_schedule">Schedule</string>
+    <string name="form_reminder">Reminder</string>
+    <string name="form_deadline">Deadline</string>
+    <string name="form_time_range">Time range</string>
+    <string name="form_time_optional">Time is optional</string>
+    <string name="form_choose_date">Choose a date</string>
+    <string name="form_from">FROM</string>
+    <string name="form_to">TO</string>
+    <string name="tasks_form_name">Task name</string>
+    <string name="tasks_add_close">CLOSE</string>
+    <string name="tasks_add_submit">ADD TASK</string>
+
+    <!-- Tasks: ticket -->
+    <string name="tasks_ticket_board">BOARD</string>
+    <string name="tasks_ticket_header">TKT %1$s · %2$s</string>
+    <string name="tasks_ticket_loading">Loading task</string>
+    <string name="tasks_ticket_invalid">This ticket is no longer valid.</string>
+    <string name="tasks_ticket_invalid_hint">The task may have been deleted.</string>
+    <string name="tasks_ticket_edit">Edit this ticket</string>
+    <string name="tasks_ticket_close">Close</string>
+    <string name="tasks_ticket_arrived">ARRIVED</string>
+    <string name="tasks_ticket_started">Started</string>
+    <string name="tasks_ticket_todo">To-do</string>
+    <string name="tasks_ticket_through">Through journey</string>
+    <string name="tasks_ticket_single">Single journey</string>
+    <string name="tasks_ticket_line">%1$s LINE</string>
+    <string name="tasks_ticket_priority">%1$s priority</string>
+    <string name="tasks_ticket_done">Done</string>
+    <string name="tasks_ticket_status">Status: %1$s</string>
+    <string name="tasks_ticket_trip_to">To %1$s, %2$s</string>
+    <string name="tasks_fact_depart">DEPART</string>
+    <string name="tasks_fact_date">DATE</string>
+    <string name="tasks_fact_trip">TRIP</string>
+    <string name="tasks_fact_platform">PLATFORM</string>
+    <string name="tasks_fact_class">CLASS</string>
+    <string name="tasks_fact_alert">ALERT</string>
+    <string name="tasks_fact_any">ANY</string>
+    <string name="tasks_fact_none">NONE</string>
+
+    <!-- Calendar -->
+    <string name="calendar_title">Route map</string>
+    <string name="calendar_delete_item">DELETE CALENDAR ITEM</string>
+    <string name="calendar_week_kicker">WEEK %1$d \u00B7 %2$s</string>
+    <string name="calendar_today">TODAY</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_previous_week">Previous week</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_next_week">Next week</string>
+    <string name="calendar_view_month">Month</string>
+    <string name="calendar_view_week">Week</string>
+    <string name="calendar_select_delete">Select a calendar item to delete</string>
+    <string name="calendar_select_edit">Select a calendar item to edit</string>
+    <string name="calendar_day_description">%1$s %2$d</string>
+    <string name="calendar_day_today">, today</string>
+    <string name="calendar_day_no_service">, no service</string>
+    <string name="calendar_cell_today">today</string>
+    <string name="calendar_cell_has_items">has items</string>
+    <string name="calendar_cell_empty">nothing scheduled</string>
+    <string name="calendar_when_time_range">%1$s to %2$s</string>
+    <string name="calendar_when_date_time">%1$s, %2$s</string>
+    <string name="calendar_when_date_time_range">%1$s, %2$s to %3$s</string>
+    <string name="calendar_when_dates">%1$s, %2$s to %3$s, %4$s</string>
+    <string name="calendar_day_title_today">Today \u00B7 %1$s</string>
+    <plurals name="calendar_stops">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
+    <string name="calendar_empty_title">Nothing scheduled</string>
+    <string name="calendar_empty_body">No service on this day.</string>
+    <string name="calendar_add_event">ADD AN EVENT</string>
+    <string name="calendar_time_any">ANY</string>
+    <string name="calendar_you_are_here">YOU ARE HERE</string>
+
+    <!-- Calendar: form -->
+    <string name="calendar_form_close">Close</string>
+    <string name="calendar_form_date_time">Date &amp; Time</string>
+    <string name="calendar_form_start">Start</string>
+    <string name="calendar_form_end">End</string>
+    <string name="calendar_form_block_time_error">End time must be after start time. Overnight blocks are not supported; end it by midnight.</string>
+
+    <!-- Reminders -->
+    <string name="reminders_collapse">Collapse</string>
+    <string name="reminders_expand">Expand</string>
+    <string name="reminders_mark_done">Mark as done</string>
+    <string name="reminders_reschedule">Reschedule</string>
+    <string name="common_back">Back</string>
+    <string name="reminders_blocked">Android blocks notifications for Emobilize, so these reminders will not ring.</string>
+    <string name="reminders_allow_in_settings">ALLOW IN SETTINGS</string>
+    <string name="reminders_off">Notifications are off. Turn them on to preview reminders.</string>
+    <string name="reminders_empty">No reminders right now.</string>
+
+    <!-- Settings -->
+    <string name="settings_section_account">ACCOUNT</string>
+    <string name="settings_guest">Guest</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_in">Sign in</string>
+    <string name="settings_section_appearance">APPEARANCE</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_hint">Choose how Emobilize looks</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_section_notifications">NOTIFICATIONS</string>
+    <string name="settings_push">Push notifications</string>
+    <string name="settings_push_on">Emobilize can alert you before a deadline</string>
+    <string name="settings_push_off">Reminders are paused</string>
+    <string name="settings_section_tasks">TASKS</string>
+    <string name="settings_default_category">Default category</string>
+    <string name="settings_default_category_hint">Preselect a category when adding a task</string>
+    <string name="settings_none">None</string>
+    <string name="settings_default_priority">Default priority</string>
+    <string name="settings_default_priority_hint">Preselect a priority when adding a task</string>
+    <string name="settings_show_completed">Show completed tasks</string>
+    <string name="settings_show_completed_hint">Keep the Done section visible on the Tasks screen</string>
+    <string name="settings_section_calendar">CALENDAR</string>
+    <string name="settings_default_view">Default view</string>
+    <string name="settings_default_view_hint">Choose the view shown when you open Calendar</string>
+    <string name="settings_week_starts">Week starts on</string>
+    <string name="settings_week_starts_hint">Use the same first day in Month and Week views</string>
+    <string name="settings_monday">Monday</string>
+    <string name="settings_sunday">Sunday</string>
+    <string name="settings_section_lines">LINES</string>
+    <string name="settings_lines_hint">Each line has a name, a 1\u20132 letter code and a color.</string>
+    <string name="settings_line_name_limit">Line names must be 1\u2013%1$d characters.</string>
+    <string name="settings_code_taken_by">Code %1$s is taken by %2$s</string>
+    <string name="settings_color_shared">%1$s is also used by %2$s</string>
+    <string name="settings_list_and">" and "</string>
+    <string name="settings_new_line">New line</string>
+    <string name="settings_save_duplicate_code">Not saved: two lines use code %1$s</string>
+    <string name="settings_save_invalid_line">Not saved: check every line\'s name and code</string>
+    <string name="settings_save_last_line">Not saved: keep at least one line</string>
+    <string name="settings_discard_title">Discard changes?</string>
+    <string name="settings_discard_text">Your unsaved settings changes will be lost.</string>
+    <string name="settings_discard">Discard</string>
+    <string name="settings_keep_editing">Keep editing</string>
+    <string name="settings_color_red">Red</string>
+    <string name="settings_color_blue">Blue</string>
+    <string name="settings_color_green">Green</string>
+    <string name="settings_color_purple">Purple</string>
+    <string name="settings_color_orange">Orange</string>
+    <string name="settings_color_pink">Pink</string>
+    <string name="settings_color_teal">Teal</string>
+    <string name="settings_color_brown">Brown</string>
+    <string name="settings_color_navy">Navy</string>
+    <string name="settings_color_lime">Lime</string>
+    <string name="settings_color_magenta">Magenta</string>
+    <string name="settings_color_grey">Grey</string>
+    <string name="settings_color_this">This color</string>
+    <string name="settings_stops_none">No stops yet</string>
+    <plurals name="settings_stops_used">
+        <item quantity="one">Used by %d stop</item>
+        <item quantity="other">Used by %d stops</item>
+    </plurals>
+    <string name="settings_add_line">Add line</string>
+    <string name="settings_delete_nothing_moves">Nothing moves.</string>
+    <plurals name="settings_delete_tasks_lose">
+        <item quantity="one">%d task loses their line.</item>
+        <item quantity="other">%d tasks lose their line.</item>
+    </plurals>
+    <plurals name="settings_delete_blocks_move">
+        <item quantity="one">%d time block moves to:</item>
+        <item quantity="other">%d time blocks move to:</item>
+    </plurals>
+    <string name="settings_delete_title">Delete %1$s line?</string>
+    <string name="settings_line_name">Line name</string>
+    <string name="settings_line_name_error">Enter a line name</string>
+    <string name="settings_code">Code</string>
+    <string name="settings_code_hint">1\u20132 letters</string>
+    <string name="settings_code_taken">Taken</string>
+    <string name="settings_color">Color</string>
+    <string name="settings_delete_line">Delete line</string>
+    <string name="settings_keep_one_line">Keep at least one line</string>
+    <string name="settings_unnamed_line">Unnamed line</string>
+    <string name="settings_edit_line">Edit %1$s</string>
+
+    <!-- Splash -->
+    <string name="splash_wordmark" translatable="false">MOBILIZE</string>
 </resources>

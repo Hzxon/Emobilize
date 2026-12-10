@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.ui.component.FormField
 import ayodong.emobilize.core.ui.form.SectionLabel
@@ -105,14 +107,14 @@ fun TaskFormSheet(
                 FormField(
                     value = draft.name,
                     onValueChange = { draft.name = it },
-                    label = "Task name",
-                    error = if (showErrors) draft.titleError() else null,
+                    label = stringResource(R.string.tasks_form_name),
+                    error = if (showErrors) draft.titleError()?.let { stringResource(it) } else null,
                     keyboardType = KeyboardType.Text,
                 )
                 FormField(
                     value = draft.description,
                     onValueChange = { draft.description = it },
-                    label = "Description",
+                    label = stringResource(R.string.form_description),
                     error = null,
                     keyboardType = KeyboardType.Text,
                     singleLine = false,
@@ -121,26 +123,26 @@ fun TaskFormSheet(
                 FormField(
                     value = draft.minutes,
                     onValueChange = { draft.minutes = it },
-                    label = "Estimate (minutes)",
-                    error = draft.minutesError(),
+                    label = stringResource(R.string.form_estimate),
+                    error = draft.minutesError()?.let { stringResource(it) },
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
                 )
                 // The same option rows as the Add card, so a choice can also be cleared here.
                 Spacer(Modifier.height(24.dp))
-                SectionLabel("Category")
+                SectionLabel(stringResource(R.string.form_category))
                 Spacer(Modifier.height(8.dp))
                 CategoryOptions(draft, categories)
                 Spacer(Modifier.height(6.dp))
-                SectionLabel("Priority")
+                SectionLabel(stringResource(R.string.form_priority))
                 Spacer(Modifier.height(8.dp))
                 PriorityOptions(draft)
                 Spacer(Modifier.height(6.dp))
-                SectionLabel("Schedule")
+                SectionLabel(stringResource(R.string.form_schedule))
                 Spacer(Modifier.height(8.dp))
                 ScheduleOptions(draft, showErrors)
                 Spacer(Modifier.height(6.dp))
-                SectionLabel("Reminder")
+                SectionLabel(stringResource(R.string.form_reminder))
                 Spacer(Modifier.height(8.dp))
                 ReminderOptions(draft)
                 Spacer(Modifier.height(28.dp))
@@ -155,7 +157,7 @@ fun TaskFormSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            "CANCEL",
+                            stringResource(R.string.common_cancel_upper),
                             style = appStyle(13.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                             color = palette.text,
                         )

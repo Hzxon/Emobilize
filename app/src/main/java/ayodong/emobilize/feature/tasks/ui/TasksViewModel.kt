@@ -1,7 +1,9 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ayodong.emobilize.R
 import ayodong.emobilize.core.domain.AppSettingsRepository
 import ayodong.emobilize.core.domain.TaskRepository
 import ayodong.emobilize.core.model.Task
@@ -37,7 +39,7 @@ data class TasksUiState(
 /** A swipe action the user can take back from the snackbar. */
 data class UndoEntry(
     val id: Long,
-    val message: String,
+    @StringRes val message: Int,
     val task: Task? = null,
     val previousStatus: TaskStatus = TaskStatus.Todo,
 )
@@ -70,7 +72,7 @@ class TasksViewModel(
         if (id in board.doneIds) return
         val previous = if (id in board.progressIds) TaskStatus.Progress else TaskStatus.Todo
         tasks.setStatus(id, TaskStatus.Done)
-        offerUndo(UndoEntry(id, "Task done", previousStatus = previous))
+        offerUndo(UndoEntry(id, R.string.undo_task_done, previousStatus = previous))
     }
 
     /** Swipe left: delete, keeping a copy so Undo can add it back. */
@@ -79,7 +81,7 @@ class TasksViewModel(
         val task = board.tasks.find { it.id == id } ?: return
         val previous = board.statusOf(id)
         tasks.delete(id)
-        offerUndo(UndoEntry(id, "Task deleted", task = task, previousStatus = previous))
+        offerUndo(UndoEntry(id, R.string.undo_task_deleted, task = task, previousStatus = previous))
     }
 
     // An Undo the user never answered (the board was left mid-snackbar) lapses, so it can't come

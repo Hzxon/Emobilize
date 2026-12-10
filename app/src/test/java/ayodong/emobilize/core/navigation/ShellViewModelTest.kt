@@ -1,5 +1,6 @@
 package ayodong.emobilize.core.navigation
 
+import ayodong.emobilize.R
 import ayodong.emobilize.core.data.FakeAppSettingsRepository
 import ayodong.emobilize.core.data.InMemoryScheduleRepository
 import ayodong.emobilize.core.data.InMemoryTaskRepository
@@ -69,7 +70,7 @@ class ShellViewModelTest {
         shell.onFabAction(FabAction.Delete)
         shell.selectTask(4L)
         shell.confirmAction()
-        assertEquals("Task deleted", shell.uiState.value.undoMessage)
+        assertEquals(R.string.undo_task_deleted, shell.uiState.value.undoMessage)
 
         shell.undo()
 
@@ -85,7 +86,7 @@ class ShellViewModelTest {
         shell.onFabAction(FabAction.Delete)
         shell.toggleBlockSelection(block.id)
         shell.deleteSelectedBlock()
-        assertEquals("Block deleted", shell.uiState.value.undoMessage)
+        assertEquals(R.string.undo_block_deleted, shell.uiState.value.undoMessage)
 
         shell.undo()
 

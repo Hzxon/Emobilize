@@ -1,12 +1,15 @@
 package ayodong.emobilize.core.ui.dock
 
+import androidx.annotation.StringRes
+import ayodong.emobilize.R
+
 enum class NavTab { Tasks, Calendar }
 
-enum class FabAction(val label: String, val angle: Float) {
-    Add("Add", -87f),
-    Update("Update", 0f),
-    Edit("Edit", 58f),
-    Delete("Delete", 87f),
+enum class FabAction(@StringRes val label: Int, val angle: Float) {
+    Add(R.string.action_add, -87f),
+    Update(R.string.action_update, 0f),
+    Edit(R.string.action_edit, 58f),
+    Delete(R.string.action_delete, 87f),
 }
 
 fun displayAngle(action: FabAction, tab: NavTab): Float = when {

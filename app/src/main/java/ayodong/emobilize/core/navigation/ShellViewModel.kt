@@ -1,10 +1,12 @@
 package ayodong.emobilize.core.navigation
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import ayodong.emobilize.R
 import ayodong.emobilize.core.di.AppContainer
 import ayodong.emobilize.core.domain.AppSettingsRepository
 import ayodong.emobilize.core.domain.ScheduleRepository
@@ -30,7 +32,7 @@ data class ShellUiState(
     val selectedTaskId: Long? = null,
     val selectedBlockId: Long? = null,
     /** Shown in a snackbar with Undo after a radial delete. */
-    val undoMessage: String? = null,
+    @StringRes val undoMessage: Int? = null,
 )
 
 // App-wide state that no single feature owns: the theme and the radial menu's action mode.
@@ -100,7 +102,7 @@ class ShellViewModel(
         if (current.pendingAction == FabAction.Delete && task != null) {
             val status = board.statusOf(task.id)
             tasks.delete(task.id)
-            offerUndo("Task deleted") {
+            offerUndo(R.string.undo_task_deleted) {
                 tasks.add(task)
                 tasks.setStatus(task.id, status)
             }
@@ -120,13 +122,13 @@ class ShellViewModel(
             list.find { it.id == id }?.let { date to it }
         }
         schedule.delete(id)
-        if (placed != null) offerUndo("Block deleted") { schedule.place(placed.second, placed.first) }
+        if (placed != null) offerUndo(R.string.undo_block_deleted) { schedule.place(placed.second, placed.first) }
         mode.update { it.copy(selectedBlockId = null) }
         cancelPending()
     }
 
     // Same 30 s window as the board's swipe Undo, so a snackbar left unanswered can't revert later.
-    private fun offerUndo(message: String, action: () -> Unit) {
+    private fun offerUndo(@StringRes message: Int, action: () -> Unit) {
         restore = action
         mode.update { it.copy(undoMessage = message) }
         undoExpiry?.cancel()
