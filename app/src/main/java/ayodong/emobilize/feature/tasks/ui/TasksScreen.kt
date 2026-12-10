@@ -90,6 +90,7 @@ import ayodong.emobilize.core.ui.theme.menuColor
 import ayodong.emobilize.core.ui.theme.monoStyle
 import ayodong.emobilize.feature.tasks.domain.BoardFilter
 import ayodong.emobilize.feature.tasks.domain.departureDate
+import ayodong.emobilize.feature.tasks.domain.departureOf
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -167,7 +168,7 @@ fun TasksScreen(
         when {
             status == TaskStatus.Done && !state.showCompletedTasks -> emptyList()
             status == TaskStatus.Done -> group
-            else -> group.sortedBy { deadlineRank(it) }
+            else -> group.sortedBy { deadlineRank(departureOf(it)) }
         }
     }
     // Upcoming splits the board by departure day; the other tabs are one run of rows.
@@ -323,7 +324,7 @@ fun TasksScreen(
                                             status = when {
                                                 isDone -> BoardStatus.Departed
                                                 task.id in progressIds -> BoardStatus.Boarding
-                                                isOverdue(task, nowHours) -> BoardStatus.Delayed
+                                                isOverdue(departureOf(task), nowHours) -> BoardStatus.Delayed
                                                 startHours(task) != null -> BoardStatus.OnTime
                                                 else -> BoardStatus.AnyTime
                                             },

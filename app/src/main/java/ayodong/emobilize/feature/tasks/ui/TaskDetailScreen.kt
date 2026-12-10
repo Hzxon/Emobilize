@@ -62,6 +62,7 @@ import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
 import ayodong.emobilize.core.ui.theme.categoryColor
 import ayodong.emobilize.core.ui.theme.monoStyle
+import ayodong.emobilize.feature.tasks.domain.departureOf
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -189,7 +190,7 @@ private fun Ticket(
 ) {
     val palette = LocalPalette.current
     val line = task.category?.let { palette.categoryColor(it) } ?: palette.boardGone
-    val overdue = !done && isOverdue(task, LocalTime.now().let { it.hour + it.minute / 60f })
+    val overdue = !done && isOverdue(departureOf(task), LocalTime.now().let { it.hour + it.minute / 60f })
     val (stamp, stampColor) = when {
         done -> "ARRIVED" to Color(0xFF0057B8)
         inProgress -> "BOARDING" to Color(0xFF007A4D)

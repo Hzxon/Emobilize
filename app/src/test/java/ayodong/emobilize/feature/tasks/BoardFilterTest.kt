@@ -4,9 +4,12 @@ import ayodong.emobilize.core.data.sampleTasks
 import ayodong.emobilize.core.model.DateRange
 import ayodong.emobilize.core.model.FilterKey
 import ayodong.emobilize.core.model.Task
+import ayodong.emobilize.core.model.deadlineRank
+import ayodong.emobilize.core.model.isOverdue
 import ayodong.emobilize.feature.tasks.domain.BoardFilter
 import ayodong.emobilize.feature.tasks.domain.boardTasks
 import ayodong.emobilize.feature.tasks.domain.departureDate
+import ayodong.emobilize.feature.tasks.domain.departureOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,6 +21,18 @@ class BoardFilterTest {
     private val tasks = sampleTasks(today)
 
     private fun ids(filter: BoardFilter) = boardTasks(tasks, filter, today).map { it.id }.toSet()
+
+    @Test
+    fun rangeSortsAndRunsLateByItsStart() {
+        val day = today.toString()
+        val range = Task(1L, "Shift", null, today, "6 PM", range = DateRange(day, "09:00", day, "18:00"))
+        val noon = Task(2L, "Lunch", null, today, "12 PM")
+
+        val order = listOf(noon, range).sortedBy { deadlineRank(departureOf(it), today) }
+        assertEquals(listOf(1L, 2L), order.map { it.id })
+        assertTrue(isOverdue(departureOf(range), nowHours = 10f, today = today))
+        assertEquals(noon, departureOf(noon))
+    }
 
     @Test
     fun everyTaskLandsInExactlyOneTab() {
