@@ -38,3 +38,14 @@ fun needsFullResync(
     nowMs: Long,
     retentionMs: Long = TOMBSTONE_RETENTION_MS,
 ): Boolean = lastSyncWallClock <= 0L || (nowMs - lastSyncWallClock) > retentionMs
+
+// SQLite on Android 9-11 allows 999 bind variables per statement.
+const val MAX_SQL_IDS = 500
+
+suspend fun <R> chunkedById(ids: List<Long>, call: suspend (List<Long>) -> R): List<R> =
+    ids.chunked(MAX_SQL_IDS).map { call(it) }
+
+/** After a full pull, deletes the clean local rows the server no longer has. */
+suspend fun pruneMissing(cleanIds: List<Long>, remoteIds: Set<Long>, delete: suspend (List<Long>) -> Unit) {
+    chunkedById(cleanIds.filterNot { it in remoteIds }, delete)
+}
