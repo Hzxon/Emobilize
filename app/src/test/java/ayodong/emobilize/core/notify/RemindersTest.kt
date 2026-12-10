@@ -1,5 +1,6 @@
 package ayodong.emobilize.core.notify
 
+import ayodong.emobilize.R
 import ayodong.emobilize.core.domain.TaskBoard
 import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.model.DateRange
@@ -23,7 +24,8 @@ class RemindersTest {
         val task = Task(1, "Essay", null, today, "4:30 PM", reminder = ReminderOption.TenMinutesBefore)
         val reminder = upcomingReminders(board(task), emptyMap(), now).single()
         assertEquals(today.atTime(16, 20), reminder.at)
-        assertEquals("Due 4:30 PM", reminder.text)
+        assertEquals(R.string.reminder_notify_due, reminder.textRes)
+        assertEquals("4:30 PM", reminder.time)
     }
 
     @Test
@@ -45,7 +47,9 @@ class RemindersTest {
     @Test
     fun eventSaysStarts() {
         val task = Task(4, "Dentist", null, today, "2 PM", eventType = EventType.Event, reminder = ReminderOption.AtDeadline)
-        assertEquals("Starts 2 PM", upcomingReminders(board(task), emptyMap(), now).single().text)
+        val reminder = upcomingReminders(board(task), emptyMap(), now).single()
+        assertEquals(R.string.reminder_notify_starts, reminder.textRes)
+        assertEquals("2 PM", reminder.time)
     }
 
     @Test

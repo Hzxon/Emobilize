@@ -25,4 +25,31 @@
     <string name="auth_error_wrong_credentials">Email or password is incorrect</string>
     <string name="auth_error_confirm_email">Open the link we emailed you, then log in</string>
     <string name="auth_error_offline">Can\'t reach the server. Check your connection, or tap Skip</string>
+
+    <!-- Sync -->
+    <string name="sync_label_local_only">Saved on this phone only</string>
+    <plurals name="sync_label_offline_pending">
+        <item quantity="one">Offline, %d change waits to sync</item>
+        <item quantity="other">Offline, %d changes wait to sync</item>
+    </plurals>
+    <string name="sync_label_offline_synced">Offline, all changes synced</string>
+    <string name="sync_label_syncing">Syncing</string>
+    <string name="sync_label_failed">Sync failed, retrying soon</string>
+    <plurals name="sync_label_pending">
+        <item quantity="one">%d change waits to sync</item>
+        <item quantity="other">%d changes wait to sync</item>
+    </plurals>
+    <string name="sync_label_synced">All changes synced</string>
+    <string name="sync_badge_offline_pending">OFFLINE %d</string>
+    <string name="sync_badge_offline">OFFLINE</string>
+    <string name="sync_badge_syncing">SYNCING</string>
+    <string name="sync_badge_retry">RETRY</string>
+    <string name="sync_badge_pending">%d PENDING</string>
+    <string name="sync_badge_synced">SYNCED</string>
+    <string name="sync_now">Sync now</string>
+
+    <!-- Reminder notifications -->
+    <string name="notify_channel_reminders">Reminders</string>
+    <string name="reminder_notify_due">Due %1$s</string>
+    <string name="reminder_notify_starts">Starts %1$s</string>
 </resources>

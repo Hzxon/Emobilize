@@ -1,5 +1,7 @@
 package ayodong.emobilize.core.notify
 
+import androidx.annotation.StringRes
+import ayodong.emobilize.R
 import ayodong.emobilize.core.domain.TaskBoard
 import ayodong.emobilize.core.model.EventType
 import ayodong.emobilize.core.model.ReminderOption
@@ -14,7 +16,8 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 /** One notification to post at [at]. [id] is the task or block id, so a reschedule replaces it. */
-data class Reminder(val id: Long, val title: String, val text: String, val at: LocalDateTime)
+/** [textRes] takes [time] as its one format argument. */
+data class Reminder(val id: Long, val title: String, @StringRes val textRes: Int, val time: String, val at: LocalDateTime)
 
 // A task with a date but no time is treated as due at 9:00 that morning.
 private val DefaultTime: LocalTime = LocalTime.of(9, 0)
@@ -28,12 +31,12 @@ fun upcomingReminders(
     val fromTasks = board.tasks
         .filter { it.id !in board.doneIds }
         .mapNotNull { task ->
-            val verb = if (task.eventType == EventType.Event) "Starts" else "Due"
+            val verb = if (task.eventType == EventType.Event) R.string.reminder_notify_starts else R.string.reminder_notify_due
             dueAt(task)?.let { reminder(task.id, task.name, verb, it, task.reminder) }
         }
     val fromBlocks = blocks.flatMap { (date, list) ->
         list.mapNotNull { block ->
-            reminder(block.id, block.title, "Starts", date.atTime(time(block.start)), block.reminder)
+            reminder(block.id, block.title, R.string.reminder_notify_starts, date.atTime(time(block.start)), block.reminder)
         }
     }
     return (fromTasks + fromBlocks).filter { it.at.isAfter(now) }
@@ -54,7 +57,7 @@ private fun dueAt(task: Task): LocalDateTime? {
 
 private fun time(hours: Float): LocalTime = LocalTime.parse(hoursToInput(hours))
 
-private fun reminder(id: Long, title: String, verb: String, due: LocalDateTime, option: ReminderOption): Reminder? {
+private fun reminder(id: Long, title: String, @StringRes verb: Int, due: LocalDateTime, option: ReminderOption): Reminder? {
     val lead = option.lead ?: return null
-    return Reminder(id, title, "$verb ${formatBlockTime(due.hour + due.minute / 60f)}", due.minus(lead))
+    return Reminder(id, title, verb, formatBlockTime(due.hour + due.minute / 60f), due.minus(lead))
 }

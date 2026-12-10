@@ -20,7 +20,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(ReminderScheduler.Channel, "Reminders", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(ReminderScheduler.Channel, context.getString(R.string.notify_channel_reminders), NotificationManager.IMPORTANCE_HIGH),
         )
         // False when the user denied the notification permission or blocked the channel.
         if (!manager.areNotificationsEnabled()) return

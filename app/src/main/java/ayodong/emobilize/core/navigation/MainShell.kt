@@ -50,12 +50,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.sync.SyncManager
 import ayodong.emobilize.core.sync.SyncStatus
 import ayodong.emobilize.core.sync.label
@@ -358,18 +360,20 @@ private fun SyncBadge(sync: SyncManager) {
     val colors = LocalPalette.current
     val (text, color) = when (state.status) {
         SyncStatus.LocalOnly -> return
-        SyncStatus.Offline -> (if (state.pending > 0) "OFFLINE ${state.pending}" else "OFFLINE") to colors.textMuted
-        SyncStatus.Syncing -> "SYNCING" to colors.text
-        SyncStatus.Failed -> "RETRY" to colors.danger
-        SyncStatus.Pending -> "${state.pending} PENDING" to colors.text
-        SyncStatus.Synced -> "SYNCED" to colors.textMuted
+        SyncStatus.Offline ->
+            (if (state.pending > 0) stringResource(R.string.sync_badge_offline_pending, state.pending) else stringResource(R.string.sync_badge_offline)) to colors.textMuted
+        SyncStatus.Syncing -> stringResource(R.string.sync_badge_syncing) to colors.text
+        SyncStatus.Failed -> stringResource(R.string.sync_badge_retry) to colors.danger
+        SyncStatus.Pending -> stringResource(R.string.sync_badge_pending, state.pending) to colors.text
+        SyncStatus.Synced -> stringResource(R.string.sync_badge_synced) to colors.textMuted
     }
+    val description = state.label()
     // A tap syncs now; sync never needs it, it only saves waiting for the next retry.
     Text(
         text,
         modifier = Modifier
-            .clickable(role = Role.Button, onClickLabel = "Sync now", onClick = sync::requestSync)
-            .semantics { contentDescription = state.label() }
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.sync_now), onClick = sync::requestSync)
+            .semantics { contentDescription = description }
             .padding(horizontal = 6.dp, vertical = 12.dp),
         style = monoStyle(11.sp, letterSpacing = 1.sp),
         color = color,
