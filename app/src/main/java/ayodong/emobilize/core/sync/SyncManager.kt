@@ -149,13 +149,14 @@ class SyncManager(
 
     /**
      * Pushes every unsynced change, then signs out and empties this phone so the next account
-     * starts clean. Returns false, and stays signed in, when the changes could not be pushed.
+     * starts clean. When the changes could not be pushed it returns false and stays signed in,
+     * unless [discardUnsynced] is set: then it signs out anyway and the unsynced changes are lost.
      */
-    suspend fun signOut(): Boolean {
+    suspend fun signOut(discardUnsynced: Boolean = false): Boolean {
         val auth = client?.auth ?: return true
         if (auth.currentUserOrNull() == null) return true
         store.flush()
-        if (runCatching { sync() }.isFailure) return false
+        if (!discardUnsynced && runCatching { sync() }.isFailure) return false
         runCatching { auth.signOut() }.onFailure { auth.clearSession() }
         store.lock.withLock {
             store.rows.clearAll()
