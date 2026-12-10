@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,12 +65,12 @@ fun SplashScreen(
             painter = painterResource(
                 if (isDark) R.drawable.ic_emobilize_mark_dark else R.drawable.ic_emobilize_mark_light,
             ),
-            contentDescription = "Emobilize",
+            contentDescription = stringResource(R.string.app_name),
             modifier = Modifier.height(52.dp),
             contentScale = ContentScale.Fit,
         )
         Text(
-            "MOBILIZE",
+            stringResource(R.string.splash_wordmark),
             style = appStyle(28.sp, FontWeight.Bold, letterSpacing = 0.5.sp),
             color = word,
         )

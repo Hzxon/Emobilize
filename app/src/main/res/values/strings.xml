@@ -180,7 +180,6 @@
     <string name="tasks_select_delete">Select a card to delete</string>
     <string name="tasks_select_update">Select a card to update status</string>
     <string name="tasks_select_card">Select a card</string>
-    <string name="tasks_cancel">CANCEL</string>
     <string name="tasks_wait_minutes">%1$d min</string>
     <string name="tasks_wait_hours">%1$d h</string>
     <string name="tasks_wait_hours_minutes">%1$d h %2$d min</string>
@@ -367,4 +366,7 @@
     <string name="settings_keep_one_line">Keep at least one line</string>
     <string name="settings_unnamed_line">Unnamed line</string>
     <string name="settings_edit_line">Edit %1$s</string>
+
+    <!-- Splash -->
+    <string name="splash_wordmark" translatable="false">MOBILIZE</string>
 </resources>
