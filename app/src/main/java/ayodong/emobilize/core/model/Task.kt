@@ -5,7 +5,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -188,23 +187,26 @@ fun rangeIsValid(startDate: String, startTime: String, endDate: String, endTime:
     return endDate > startDate || (endDate == startDate && endTime > startTime)
 }
 
+/** Minutes from the start of today to the deadline; negative for a past deadline, so overdue sorts first. */
 fun deadlineRank(task: Task, today: LocalDate = LocalDate.now()): Int {
     if (task.range == null && task.date == null) return Int.MAX_VALUE
     val range = task.range
     if (range != null) {
         val end = runCatching { LocalDate.parse(range.endDate) }.getOrNull() ?: return Int.MAX_VALUE
-        val dayDistance = abs(ChronoUnit.DAYS.between(today, end)).toInt()
+        val dayDistance = ChronoUnit.DAYS.between(today, end).toInt()
         val endMinutes = (inputToHours(range.endTime) * 60f).roundToInt()
         return dayDistance * 24 * 60 + endMinutes
     }
     val deadlineDate = task.date ?: return Int.MAX_VALUE
     val minutes = parseDisplayTimeOrNull(task.time)?.let { (it * 60f).roundToInt() } ?: (24 * 60)
-    val dayDistance = abs(ChronoUnit.DAYS.between(today, deadlineDate)).toInt()
+    val dayDistance = ChronoUnit.DAYS.between(today, deadlineDate).toInt()
     return dayDistance * 24 * 60 + minutes
 }
 
-fun isOverdue(task: Task, nowHours: Float): Boolean {
-    if (task.filterKey() != FilterKey.Today) return false
+fun isOverdue(task: Task, nowHours: Float, today: LocalDate = LocalDate.now()): Boolean {
+    val date = task.date ?: return false
+    if (date.isBefore(today)) return true
+    if (date != today) return false
     val hours = parseDisplayTimeOrNull(task.time) ?: return false
     return hours < nowHours
 }

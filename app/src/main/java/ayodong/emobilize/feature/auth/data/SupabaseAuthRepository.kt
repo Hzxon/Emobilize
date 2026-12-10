@@ -10,7 +10,8 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.exceptions.RestException
+import java.io.IOException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -50,10 +51,14 @@ class SupabaseAuthRepository(private val client: SupabaseClient?) : AuthReposito
                     AuthErrorCode.UserAlreadyExists, AuthErrorCode.EmailExists -> AuthError.EmailTaken
                     AuthErrorCode.EmailNotConfirmed -> AuthError.ConfirmEmail
                     AuthErrorCode.WeakPassword -> AuthError.ShortPassword
-                    else -> AuthError.WrongCredentials
+                    else -> if (e.statusCode >= 500) AuthError.Offline else AuthError.WrongCredentials
                 },
             )
-        } catch (_: HttpRequestException) {
+        } catch (_: RestException) {
+            // Not a Supabase auth error: a gateway page or a paused project.
+            AuthOutcome.Failure(AuthError.Offline)
+        } catch (_: IOException) {
+            // No connection, or ktor's request timeout.
             AuthOutcome.Failure(AuthError.Offline)
         }
     }

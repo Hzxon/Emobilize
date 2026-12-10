@@ -67,4 +67,19 @@ class TaskTest {
         assertEquals("09:00", displayTimeToInput("9 AM"))
         assertEquals("16:30", displayTimeToInput("4:30 PM"))
     }
+
+    @Test
+    fun pastTasksAreOverdueAndRankFirst() {
+        val yesterday = Task(1L, "Yesterday", null, fixedToday.minusDays(1), "11 PM")
+        val untimedLastWeek = Task(2L, "Last week", null, fixedToday.minusDays(7), null)
+        val laterToday = Task(3L, "Later today", null, fixedToday, "11 PM")
+
+        assertTrue(isOverdue(yesterday, nowHours = 0f, today = fixedToday))
+        assertTrue(isOverdue(untimedLastWeek, nowHours = 0f, today = fixedToday))
+        assertFalse(isOverdue(laterToday, nowHours = 9f, today = fixedToday))
+        assertEquals(
+            listOf(untimedLastWeek, yesterday, laterToday),
+            listOf(laterToday, yesterday, untimedLastWeek).sortedBy { deadlineRank(it, fixedToday) },
+        )
+    }
 }
