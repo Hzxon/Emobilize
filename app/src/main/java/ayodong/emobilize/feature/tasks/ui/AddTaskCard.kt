@@ -256,7 +256,7 @@ private fun OptionButton(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
+internal fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
     val palette = LocalPalette.current
     FlowRow(
         modifier = Modifier.padding(bottom = 8.dp),
@@ -281,7 +281,7 @@ private fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
 }
 
 @Composable
-private fun PriorityOptions(draft: TaskDraft) {
+internal fun PriorityOptions(draft: TaskDraft) {
     val palette = LocalPalette.current
     Row(
         modifier = Modifier.padding(bottom = 8.dp),
@@ -310,7 +310,7 @@ private fun PriorityOptions(draft: TaskDraft) {
 }
 
 @Composable
-private fun ScheduleOptions(draft: TaskDraft, showErrors: Boolean) {
+internal fun ScheduleOptions(draft: TaskDraft, showErrors: Boolean) {
     val palette = LocalPalette.current
     Column(Modifier.padding(bottom = 8.dp)) {
         Row(
@@ -432,7 +432,7 @@ private fun PriorityMark(color: Color) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReminderOptions(draft: TaskDraft) {
+internal fun ReminderOptions(draft: TaskDraft) {
     val palette = LocalPalette.current
     FlowRow(
         modifier = Modifier.padding(bottom = 8.dp),
