@@ -15,6 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+private const val UNDO_WINDOW_MS = 30_000L
+
 class TasksViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
@@ -84,6 +86,19 @@ class TasksViewModelTest {
         form.draft.name = "Renamed sprint"
         assertTrue(form.submitEdit())
         assertEquals("Renamed sprint", tasks.board.value.tasks.first { it.id == 7L }.name)
+    }
+
+    @Test
+    fun undoExpiresSoAStaleSnackbarCannotRevertIt() {
+        val viewModel = TasksViewModel(tasks, settings)
+        val id = tasks.board.value.tasks.first().id
+        viewModel.deleteTask(id)
+        assertTrue(viewModel.uiState.value.undo != null)
+
+        mainDispatcher.dispatcher.scheduler.advanceTimeBy(UNDO_WINDOW_MS + 1)
+        assertEquals(null, viewModel.uiState.value.undo)
+        viewModel.undo()
+        assertTrue(tasks.board.value.tasks.none { it.id == id })
     }
 
     @Test

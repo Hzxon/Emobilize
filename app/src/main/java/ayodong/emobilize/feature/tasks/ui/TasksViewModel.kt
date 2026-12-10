@@ -8,11 +8,14 @@ import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TaskStatus
 import ayodong.emobilize.feature.tasks.domain.BoardFilter
 import ayodong.emobilize.feature.tasks.domain.boardTasks
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class TasksUiState(
@@ -45,6 +48,7 @@ class TasksViewModel(
 ) : ViewModel() {
     private val filter = MutableStateFlow(BoardFilter.Today)
     private val undo = MutableStateFlow<UndoEntry?>(null)
+    private var undoExpiry: Job? = null
 
     val uiState: StateFlow<TasksUiState> = combine(tasks.board, filter, settings.settings, undo) { board, filter, settings, undo ->
         TasksUiState(board.tasks, filter, board.doneIds, board.progressIds, settings.showCompletedTasks, undo)
@@ -66,7 +70,7 @@ class TasksViewModel(
         if (id in board.doneIds) return
         val previous = if (id in board.progressIds) TaskStatus.Progress else TaskStatus.Todo
         tasks.setStatus(id, TaskStatus.Done)
-        undo.value = UndoEntry(id, "Task done", previousStatus = previous)
+        offerUndo(UndoEntry(id, "Task done", previousStatus = previous))
     }
 
     /** Swipe left: delete, keeping a copy so Undo can add it back. */
@@ -75,7 +79,18 @@ class TasksViewModel(
         val task = board.tasks.find { it.id == id } ?: return
         val previous = board.statusOf(id)
         tasks.delete(id)
-        undo.value = UndoEntry(id, "Task deleted", task = task, previousStatus = previous)
+        offerUndo(UndoEntry(id, "Task deleted", task = task, previousStatus = previous))
+    }
+
+    // An Undo the user never answered (the board was left mid-snackbar) lapses, so it can't come
+    // back later and revert a swipe the user has long moved on from. Longer than a Short snackbar.
+    private fun offerUndo(entry: UndoEntry) {
+        undo.value = entry
+        undoExpiry?.cancel()
+        undoExpiry = viewModelScope.launch {
+            delay(30_000L)
+            undo.value = null
+        }
     }
 
     fun undo() {

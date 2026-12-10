@@ -340,13 +340,14 @@ fun TasksScreen(
                         }
                         }
                     }
-                    SnackbarHost(
-                        hostState = snackbarHost,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    ) { data -> UndoSnackbar(data) }
                 }
                 NextStrip(next = next?.first, nowHours = nowHours, doneCount = doneCount, total = visible.size)
             }
+            // Outside the board/LastService switch: a swipe that finishes the day still gets its Undo.
+            SnackbarHost(
+                hostState = snackbarHost,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) { data -> UndoSnackbar(data) }
         }
 
         val selected = selectedTaskId
