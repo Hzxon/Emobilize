@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -85,7 +87,6 @@ fun TaskDetailScreen(
 ) {
     val palette = LocalPalette.current
     val scrimSource = remember { MutableInteractionSource() }
-    val panelSource = remember { MutableInteractionSource() }
     val now by rememberMinuteClock()
     var lookedUp by remember(taskId) { mutableStateOf(false) }
     LaunchedEffect(taskId) { lookedUp = true }
@@ -129,7 +130,8 @@ fun TaskDetailScreen(
                     .then(panelModifier)
                     .fillMaxWidth()
                     .background(Color.White)
-                    .clickable(interactionSource = panelSource, indication = null) {},
+                    // Swallows taps so they don't reach the scrim, without merging the ticket into one node.
+                    .pointerInput(Unit) { detectTapGestures() },
             ) {
                 when {
                     !lookedUp -> Text(

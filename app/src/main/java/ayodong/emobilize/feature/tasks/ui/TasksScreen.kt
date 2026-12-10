@@ -41,6 +41,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +61,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -98,6 +102,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -156,34 +161,38 @@ fun TasksScreen(
     val haptics = LocalHapticFeedback.current
     val now by rememberMinuteClock()
     val today = now.toLocalDate()
-    val visible = state.visibleTasks(today)
+    val visible = remember(state.tasks, state.filter, today) { state.visibleTasks(today) }
     val doneIds = state.doneIds
     val progressIds = state.progressIds
     val doneCount = visible.count { it.id in doneIds }
     val nowHours = now.hour + now.minute / 60f
     // Board order stays as before: to-do, then in progress, then done, each by deadline.
-    val rows = listOf(TaskStatus.Todo, TaskStatus.Progress, TaskStatus.Done).flatMap { status ->
-        val group = visible.filter { task ->
-            when (status) {
-                TaskStatus.Done -> task.id in doneIds
-                TaskStatus.Progress -> task.id !in doneIds && task.id in progressIds
-                TaskStatus.Todo -> task.id !in doneIds && task.id !in progressIds
+    val rows = remember(visible, doneIds, progressIds, state.showCompletedTasks, today) {
+        listOf(TaskStatus.Todo, TaskStatus.Progress, TaskStatus.Done).flatMap { status ->
+            val group = visible.filter { task ->
+                when (status) {
+                    TaskStatus.Done -> task.id in doneIds
+                    TaskStatus.Progress -> task.id !in doneIds && task.id in progressIds
+                    TaskStatus.Todo -> task.id !in doneIds && task.id !in progressIds
+                }
             }
-        }
-        when {
-            status == TaskStatus.Done && !state.showCompletedTasks -> emptyList()
-            status == TaskStatus.Done -> group
-            else -> group.sortedBy { deadlineRank(departureOf(it)) }
+            when {
+                status == TaskStatus.Done && !state.showCompletedTasks -> emptyList()
+                status == TaskStatus.Done -> group
+                else -> group.sortedBy { deadlineRank(departureOf(it), today) }
+            }
         }
     }
     // Upcoming splits the board by departure day (ISO date, null for no divider); the other tabs
     // are one run of rows.
-    val sections: List<Pair<String?, List<Task>>> = if (state.filter == BoardFilter.Upcoming) {
-        rows.groupBy { departureDate(it, today) }
-            .toSortedMap(compareBy { it ?: "9999" })
-            .toList()
-    } else {
-        listOf(null to rows)
+    val sections: List<Pair<String?, List<Task>>> = remember(rows, state.filter, today) {
+        if (state.filter == BoardFilter.Upcoming) {
+            rows.groupBy { departureDate(it, today) }
+                .toSortedMap(compareBy { it ?: "9999" })
+                .toList()
+        } else {
+            listOf(null to rows)
+        }
     }
     val next = state.todayTasks(today)
         .filter { it.id !in doneIds }
@@ -310,20 +319,27 @@ fun TasksScreen(
                         }
                         items(sectionRows, key = { it.id }) { task ->
                             val isDone = task.id in doneIds
+                            val complete = {
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onCompleteTask(task.id)
+                            }
+                            val delete = {
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onDeleteTask(task.id)
+                            }
+                            // The swipes, for users who can't swipe (TalkBack actions menu).
+                            val swipeActions = if (pending != null) emptyList() else listOfNotNull(
+                                CustomAccessibilityAction("Mark done") { complete(); true }.takeIf { !isDone },
+                                CustomAccessibilityAction("Delete") { delete(); true },
+                            )
                             Box(Modifier.animateItem()) {
                                 cardContainer(task.id) {
                                     SwipeableTaskCard(
                                         task = task,
                                         isDone = isDone,
                                         enabled = pending == null,
-                                        onComplete = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            onCompleteTask(task.id)
-                                        },
-                                        onDelete = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            onDeleteTask(task.id)
-                                        },
+                                        onComplete = complete,
+                                        onDelete = delete,
                                     ) {
                                         BoardRow(
                                             task = task,
@@ -336,6 +352,7 @@ fun TasksScreen(
                                             },
                                             isSelected = selectedTaskId == task.id,
                                             pending = pending,
+                                            swipeActions = swipeActions,
                                             onClick = {
                                                 if (pending == null) onOpenTask(task.id)
                                                 else onSelectTask(task.id)
@@ -490,6 +507,7 @@ private fun BoardRow(
     status: BoardStatus,
     isSelected: Boolean,
     pending: FabAction?,
+    swipeActions: List<CustomAccessibilityAction>,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -513,7 +531,8 @@ private fun BoardRow(
             .alpha(if (pending != null && !isSelected) 0.6f else 1f)
             .background(rowBg)
             .then(if (menu != null) Modifier.border(2.dp, menu) else Modifier)
-            .clickable(onClick = onClick, role = Role.Button),
+            .clickable(onClick = onClick, role = Role.Button)
+            .semantics { customActions = swipeActions },
     ) {
         Row(
             Modifier
@@ -785,17 +804,19 @@ private fun SwipeableTaskCard(
         armed = nowArmed
         drag = next
     }
+    // Read only inside layout and draw lambdas, so a drag recomposes only when its direction flips.
+    fun offsetNow() = if (settling) settle.value else drag
+    val direction by remember(task.id) { derivedStateOf { sign(offsetNow()) } }
     Box(Modifier.fillMaxWidth()) {
-        val value = if (settling) settle.value else drag
-        if (value != 0f) {
-            val toDone = value > 0f
+        if (direction != 0f) {
+            val toDone = direction > 0f
             val color = if (toDone) palette.boardBoarding else palette.boardDelayed
             Row(
                 Modifier
                     .matchParentSize()
                     .background(color)
                     .padding(horizontal = 20.dp)
-                    .alpha((abs(value) / threshold).coerceIn(0.3f, 1f)),
+                    .graphicsLayer { alpha = (abs(offsetNow()) / threshold).coerceIn(0.3f, 1f) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (toDone) Arrangement.Start else Arrangement.End,
             ) {
@@ -808,7 +829,7 @@ private fun SwipeableTaskCard(
         }
         Box(
             Modifier
-                .offset { IntOffset(value.roundToInt(), 0) }
+                .offset { IntOffset(offsetNow().roundToInt(), 0) }
                 .draggable(
                     state = dragState,
                     orientation = Orientation.Horizontal,

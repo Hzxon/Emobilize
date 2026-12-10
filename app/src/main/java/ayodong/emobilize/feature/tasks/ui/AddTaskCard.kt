@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,7 +91,6 @@ fun AddTaskCard(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val scrimSource = remember { MutableInteractionSource() }
-    val cardSource = remember { MutableInteractionSource() }
     var option by remember { mutableStateOf<AddOption?>(null) }
     var showErrors by remember { mutableStateOf(false) }
     val shape = RectangleShape
@@ -121,7 +123,8 @@ fun AddTaskCard(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clickable(interactionSource = cardSource, indication = null) {},
+                // Swallows taps so they don't reach the scrim, without a semantics node over the form.
+                .pointerInput(Unit) { detectTapGestures() },
         ) {
             Column(
                 Modifier
@@ -269,9 +272,10 @@ internal fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
             Text(
                 text = category.name.uppercase(),
                 modifier = Modifier
+                    .selectable(selected, role = Role.RadioButton) { draft.category = if (selected) null else category }
+                    .minimumInteractiveComponentSize()
                     .clip(RectangleShape)
                     .background(if (selected) color else color.at(0x18))
-                    .clickable { draft.category = if (selected) null else category }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                 color = if (selected) palette.onDark else color,
@@ -293,9 +297,10 @@ internal fun PriorityOptions(draft: TaskDraft) {
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .selectable(selected, role = Role.RadioButton) { draft.priority = if (selected) null else level }
+                    .minimumInteractiveComponentSize()
                     .clip(RectangleShape)
                     .background(if (selected) color else color.at(0x18))
-                    .clickable { draft.priority = if (selected) null else level }
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -450,10 +455,11 @@ internal fun ReminderOptions(draft: TaskDraft) {
             }
             Box(
                 modifier = Modifier
+                    .selectable(selected, role = Role.RadioButton) { draft.reminder = option }
+                    .minimumInteractiveComponentSize()
                     .clip(RectangleShape)
                     .then(borderModifier)
                     .background(bg)
-                    .clickable { draft.reminder = option }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

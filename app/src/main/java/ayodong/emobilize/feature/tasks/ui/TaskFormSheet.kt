@@ -3,6 +3,7 @@ package ayodong.emobilize.feature.tasks.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +65,6 @@ fun TaskFormSheet(
     val palette = LocalPalette.current
     val shape = RectangleShape
     val scrimSource = remember { MutableInteractionSource() }
-    val sheetSource = remember { MutableInteractionSource() }
     var showErrors by remember { mutableStateOf(false) }
     Box(
         Modifier
@@ -76,7 +77,8 @@ fun TaskFormSheet(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .clickable(interactionSource = sheetSource, indication = null) {},
+                // Swallows taps so they don't reach the scrim, without a semantics node over the form.
+                .pointerInput(Unit) { detectTapGestures() },
         ) {
             Column(
                 Modifier
