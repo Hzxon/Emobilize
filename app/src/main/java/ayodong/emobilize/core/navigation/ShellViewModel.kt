@@ -14,18 +14,23 @@ import ayodong.emobilize.core.model.TaskStatus
 import ayodong.emobilize.core.model.ThemeMode
 import ayodong.emobilize.core.ui.dock.FabAction
 import ayodong.emobilize.core.ui.dock.NavTab
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class ShellUiState(
     val themeMode: ThemeMode = ThemeMode.Light,
     val pendingAction: FabAction? = null,
     val selectedTaskId: Long? = null,
     val selectedBlockId: Long? = null,
+    /** Shown in a snackbar with Undo after a radial delete. */
+    val undoMessage: String? = null,
 )
 
 // App-wide state that no single feature owns: the theme and the radial menu's action mode.
@@ -36,6 +41,8 @@ class ShellViewModel(
     settings: AppSettingsRepository,
 ) : ViewModel() {
     private val mode = MutableStateFlow(ShellUiState())
+    private var restore: (() -> Unit)? = null
+    private var undoExpiry: Job? = null
 
     val uiState: StateFlow<ShellUiState> = combine(settings.settings, mode) { settings, mode ->
         mode.copy(themeMode = settings.themeMode)
@@ -88,7 +95,16 @@ class ShellViewModel(
     fun confirmAction() {
         val current = mode.value
         val id = current.selectedTaskId
-        if (current.pendingAction == FabAction.Delete && id != null) tasks.delete(id)
+        val board = tasks.board.value
+        val task = board.tasks.find { it.id == id }
+        if (current.pendingAction == FabAction.Delete && task != null) {
+            val status = board.statusOf(task.id)
+            tasks.delete(task.id)
+            offerUndo("Task deleted") {
+                tasks.add(task)
+                tasks.setStatus(task.id, status)
+            }
+        }
         cancelPending()
     }
 
@@ -100,9 +116,35 @@ class ShellViewModel(
 
     fun deleteSelectedBlock() {
         val id = mode.value.selectedBlockId ?: return
+        val placed = schedule.blocks.value.firstNotNullOfOrNull { (date, list) ->
+            list.find { it.id == id }?.let { date to it }
+        }
         schedule.delete(id)
+        if (placed != null) offerUndo("Block deleted") { schedule.place(placed.second, placed.first) }
         mode.update { it.copy(selectedBlockId = null) }
         cancelPending()
+    }
+
+    // Same 30 s window as the board's swipe Undo, so a snackbar left unanswered can't revert later.
+    private fun offerUndo(message: String, action: () -> Unit) {
+        restore = action
+        mode.update { it.copy(undoMessage = message) }
+        undoExpiry?.cancel()
+        undoExpiry = viewModelScope.launch {
+            delay(30_000L)
+            dismissUndo()
+        }
+    }
+
+    fun undo() {
+        val action = restore ?: return
+        dismissUndo()
+        action()
+    }
+
+    fun dismissUndo() {
+        restore = null
+        mode.update { it.copy(undoMessage = null) }
     }
 
     // Events carry an end time that only the calendar form shows and validates, so they are edited there.

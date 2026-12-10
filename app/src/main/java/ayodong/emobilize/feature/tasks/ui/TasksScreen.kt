@@ -1,5 +1,6 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import ayodong.emobilize.core.ui.component.UndoSnackbar
 import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -31,8 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -55,7 +54,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -733,19 +731,6 @@ private fun BoardButton(
             maxLines = 1,
         )
     }
-}
-
-@Composable
-private fun UndoSnackbar(data: SnackbarData) {
-    val palette = LocalPalette.current
-    Snackbar(
-        snackbarData = data,
-        shape = RectangleShape,
-        containerColor = palette.signal,
-        contentColor = palette.signalInk,
-        actionColor = palette.signalInk,
-        modifier = Modifier.padding(8.dp),
-    )
 }
 
 // Swipe right marks the task done, swipe left deletes it. The card springs back and the list

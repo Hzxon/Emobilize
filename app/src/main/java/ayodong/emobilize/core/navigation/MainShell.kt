@@ -30,8 +30,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -66,6 +71,7 @@ import ayodong.emobilize.core.di.LocalAppContainer
 import ayodong.emobilize.core.ui.dock.FabAction
 import ayodong.emobilize.core.ui.dock.NavTab
 import ayodong.emobilize.core.ui.dock.RadialMenu
+import ayodong.emobilize.core.ui.component.UndoSnackbar
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.ShadcnRadius
@@ -103,6 +109,17 @@ internal fun MainShell(
     val backEntry by navController.currentBackStackEntryAsState()
     val route = backEntry?.destination?.route
     val overlayOpen = route != AppRoute.Tasks && route != AppRoute.Calendar
+    // Undo for radial deletes, shown here so it stays up on either tab.
+    val undoHost = remember { SnackbarHostState() }
+    val undoMessage = shellState.undoMessage
+    LaunchedEffect(undoMessage) {
+        if (undoMessage == null) {
+            undoHost.currentSnackbarData?.dismiss()
+            return@LaunchedEffect
+        }
+        val result = undoHost.showSnackbar(undoMessage, actionLabel = "Undo", duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) shell.undo() else shell.dismissUndo()
+    }
     BackHandler(enabled = !overlayOpen && detailId != null) { detailId = null }
     BackHandler(
         enabled = !overlayOpen && detailId == null && (menuOpen || shellState.pendingAction != null || shellState.selectedBlockId != null),
@@ -237,6 +254,10 @@ internal fun MainShell(
                         headerActions = headerActions,
                     )
                 }
+                SnackbarHost(
+                    hostState = undoHost,
+                    modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
+                ) { data -> UndoSnackbar(data) }
             }
             // No tab bar: this strip only keeps content clear of the floating key, which switches screens.
             Spacer(

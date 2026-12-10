@@ -63,6 +63,48 @@ class ShellViewModelTest {
     }
 
     @Test
+    fun radialTaskDeleteCanBeUndone() {
+        val before = tasks.board.value
+        val task = before.tasks.first { it.id == 4L }
+        shell.onFabAction(FabAction.Delete)
+        shell.selectTask(4L)
+        shell.confirmAction()
+        assertEquals("Task deleted", shell.uiState.value.undoMessage)
+
+        shell.undo()
+
+        assertEquals(task, tasks.board.value.tasks.first { it.id == 4L })
+        assertEquals(before.statusOf(4L), tasks.board.value.statusOf(4L))
+        assertNull(shell.uiState.value.undoMessage)
+    }
+
+    @Test
+    fun radialBlockDeleteCanBeUndone() {
+        val (date, blocks) = schedule.blocks.value.entries.first()
+        val block = blocks.first()
+        shell.onFabAction(FabAction.Delete)
+        shell.toggleBlockSelection(block.id)
+        shell.deleteSelectedBlock()
+        assertEquals("Block deleted", shell.uiState.value.undoMessage)
+
+        shell.undo()
+
+        assertTrue(block in schedule.blocks.value[date].orEmpty())
+    }
+
+    @Test
+    fun radialUndoExpires() {
+        shell.onFabAction(FabAction.Delete)
+        shell.selectTask(2L)
+        shell.confirmAction()
+
+        mainDispatcher.dispatcher.scheduler.advanceTimeBy(30_001L)
+        assertNull(shell.uiState.value.undoMessage)
+        shell.undo()
+        assertTrue(tasks.board.value.tasks.none { it.id == 2L })
+    }
+
+    @Test
     fun switchingTabsDropsTheHiddenSelection() {
         shell.onFabAction(FabAction.Delete)
         shell.selectTask(2L)
