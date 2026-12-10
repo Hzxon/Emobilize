@@ -66,6 +66,7 @@ create index blocks_tombstone_idx on public.blocks (server_updated_at) where del
 create or replace function public.set_server_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
     new.server_updated_at := (extract(epoch from clock_timestamp()) * 1000)::bigint;
@@ -96,8 +97,10 @@ create policy "Own tasks" on public.tasks for all to authenticated
 create policy "Own blocks" on public.blocks for all to authenticated
     using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
--- The app never deletes rows, so the signed-in role only needs read, insert and update.
+-- The app never deletes rows (it writes tombstones), so the signed-in role only needs read, insert and update.
+-- Supabase default privileges may still grant delete, so revoke it explicitly.
 grant select, insert, update on public.categories, public.tasks, public.blocks to authenticated;
+revoke delete on public.categories, public.tasks, public.blocks from authenticated;
 
 -- Periodic tombstone purge (only for server-side scheduled jobs, never callable by clients).
 create or replace function public.purge_old_tombstones(retention_days integer default 60)
