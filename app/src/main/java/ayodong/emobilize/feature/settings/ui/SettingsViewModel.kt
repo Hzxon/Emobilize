@@ -57,3 +57,11 @@ class SettingsViewModel(
 
     fun save(settings: AppSettings, edits: LineEdits): SaveResult = saveSettings(settings, edits)
 }
+
+/** What the screen tells the user when [SettingsViewModel.save] refused to write; null once saved. */
+fun SaveResult.message(): String? = when (this) {
+    SaveResult.Saved -> null
+    is SaveResult.DuplicateCode -> "Not saved: two lines use code $code"
+    SaveResult.InvalidLine -> "Not saved: check every line's name and code"
+    SaveResult.LastLine -> "Not saved: keep at least one line"
+}
