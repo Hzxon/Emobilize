@@ -245,8 +245,12 @@ fun AppNavHost(shell: ShellViewModel) {
                     )
                 }
             }
-            dialog(AppRoute.CalendarAdd, dialogProperties = overlayDialog) {
-                CalendarFormDestination(navController, container, CalendarFormTarget.New)
+            dialog(
+                route = AppRoute.CalendarAdd,
+                arguments = listOf(navArgument("date") { type = NavType.StringType; nullable = true }),
+                dialogProperties = overlayDialog,
+            ) { entry ->
+                CalendarFormDestination(navController, container, CalendarFormTarget.New(entry.arguments?.getString("date")))
             }
             dialog(
                 route = AppRoute.CalendarTask,
@@ -286,14 +290,12 @@ private fun CalendarFormDestination(
         return
     }
     val categories by viewModel.categories.collectAsState()
-    val colors = LocalPalette.current
     val haptics = LocalHapticFeedback.current
     CalendarFormSheet(
         draft = viewModel.draft,
         categories = categories,
         lockType = viewModel.editing,
         canSubmit = viewModel.canSubmit(),
-        saveColor = colors.menuColor(if (viewModel.editing) FabAction.Edit else FabAction.Add),
         submitLabel = if (viewModel.editing) "Save Changes" else "Save",
         onDismiss = dismiss,
         onSubmit = {

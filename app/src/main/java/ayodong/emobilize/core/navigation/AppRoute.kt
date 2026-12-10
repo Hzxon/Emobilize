@@ -9,11 +9,13 @@ object AppRoute {
     const val Reminders = "reminders"
     const val AddTask = "add"
     const val EditTask = "task/{taskId}"
-    const val CalendarAdd = "calendar/add"
+    const val CalendarAdd = "calendar/add?date={date}"
     const val CalendarTask = "calendar/task/{taskId}"
     const val CalendarBlock = "calendar/block/{blockId}/{date}"
 
     fun editTask(taskId: Long) = "task/$taskId"
+
+    fun calendarAdd(date: String? = null) = if (date == null) "calendar/add" else "calendar/add?date=$date"
 
     fun calendarTask(taskId: Long) = "calendar/task/$taskId"
 

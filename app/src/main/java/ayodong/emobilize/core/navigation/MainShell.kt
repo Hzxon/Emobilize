@@ -33,10 +33,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +56,7 @@ import ayodong.emobilize.core.sync.SyncStatus
 import ayodong.emobilize.core.sync.label
 import ayodong.emobilize.core.ui.theme.monoStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -218,7 +221,7 @@ internal fun MainShell(
                                     shell.clearTaskSelection()
                                     shell.toggleBlockSelection(block.id)
                                 }
-                                else -> shell.toggleBlockSelection(block.id)
+                                else -> Unit
                             }
                         },
                         onDelete = {
@@ -229,7 +232,8 @@ internal fun MainShell(
                             shell.clearBlockSelection()
                             shell.cancelPending()
                         },
-                        onAdd = { navController.openForm(shell, AppRoute.CalendarAdd) },
+                        onDateChange = shell::clearSelection,
+                        onAdd = { date -> navController.openForm(shell, AppRoute.calendarAdd(date.toString())) },
                         headerActions = headerActions,
                     )
                 }
@@ -250,17 +254,14 @@ internal fun MainShell(
                 menuOpen = false
                 shell.clearBlockSelection()
                 when {
-                    tab == NavTab.Calendar && action == FabAction.Add -> navController.openForm(shell, AppRoute.CalendarAdd)
+                    tab == NavTab.Calendar && action == FabAction.Add -> navController.openForm(shell, AppRoute.calendarAdd())
                     action == FabAction.Add -> navController.openForm(shell, AppRoute.AddTask)
                     else -> shell.onFabAction(action)
                 }
             },
             onSwitchTab = {
                 val next = if (tab == NavTab.Tasks) NavTab.Calendar else NavTab.Tasks
-                shell.clearBlockSelection()
-                if (next == NavTab.Calendar && shellState.pendingAction == FabAction.Update) {
-                    shell.cancelPending()
-                }
+                shell.onTabChanged(next)
                 tab = next
             },
             modifier = Modifier.zIndex(2f),
@@ -295,11 +296,15 @@ private fun TabPage(
     hiddenShift: Dp,
     content: @Composable () -> Unit,
 ) {
-    val alpha by animateFloatAsState(
+    val alpha = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "tabAlpha",
     )
+    // Once a page has faded out it leaves composition, so it stops recomposing on every state
+    // change; the holder keeps its saved state (selected day, scroll) for when it comes back.
+    val faded by remember { derivedStateOf { alpha.value == 0f } }
+    val saved = rememberSaveableStateHolder()
     val shift by animateDpAsState(
         targetValue = if (visible) 0.dp else hiddenShift,
         animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
@@ -318,10 +323,10 @@ private fun TabPage(
                     Modifier.clearAndSetSemantics {}
                 },
             )
-            .offset(x = shift)
-            .graphicsLayer { this.alpha = alpha },
+            .offset { IntOffset(shift.roundToPx(), 0) }
+            .graphicsLayer { this.alpha = alpha.value },
     ) {
-        content()
+        if (visible || !faded) saved.SaveableStateProvider("page") { content() }
     }
 }
 

@@ -7,6 +7,7 @@ import ayodong.emobilize.core.model.AppSettings
 import ayodong.emobilize.core.model.TaskStatus
 import ayodong.emobilize.core.model.ThemeMode
 import ayodong.emobilize.core.ui.dock.FabAction
+import ayodong.emobilize.core.ui.dock.NavTab
 import ayodong.emobilize.testing.MainDispatcherRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,6 +60,25 @@ class ShellViewModelTest {
 
         assertFalse(schedule.blocks.value.values.flatten().any { it.id == blockId })
         assertNull(shell.uiState.value.selectedBlockId)
+    }
+
+    @Test
+    fun switchingTabsDropsTheHiddenSelection() {
+        shell.onFabAction(FabAction.Delete)
+        shell.selectTask(2L)
+        shell.onTabChanged(NavTab.Calendar)
+
+        assertEquals(FabAction.Delete, shell.uiState.value.pendingAction)
+        assertNull(shell.uiState.value.selectedTaskId)
+        shell.confirmAction()
+        assertTrue(tasks.board.value.tasks.any { it.id == 2L })
+    }
+
+    @Test
+    fun calendarHasNoUpdateMode() {
+        shell.onFabAction(FabAction.Update)
+        shell.onTabChanged(NavTab.Calendar)
+        assertNull(shell.uiState.value.pendingAction)
     }
 
     @Test
