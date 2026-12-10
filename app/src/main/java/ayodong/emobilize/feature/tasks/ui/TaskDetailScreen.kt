@@ -386,7 +386,7 @@ private fun TicketButton(label: String, container: Color, content: Color, onClic
 
 private fun clock(hours: Float): String {
     val total = (hours * 60f).roundToInt()
-    return "%02d:%02d".format(total / 60, total % 60)
+    return "%02d:%02d".format(Locale.ROOT, total / 60, total % 60)
 }
 
 private fun departure(task: Task): String? {
