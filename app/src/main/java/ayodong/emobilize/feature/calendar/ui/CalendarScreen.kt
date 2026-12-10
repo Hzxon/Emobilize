@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,12 +63,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ayodong.emobilize.core.model.CalView
 import ayodong.emobilize.core.model.Category
+import ayodong.emobilize.core.model.EventType
 import ayodong.emobilize.core.model.Priority
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TimeBlock
 import ayodong.emobilize.core.model.formatBlockTime
-import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.formatInputTime
 import ayodong.emobilize.core.model.inputToHours
 import ayodong.emobilize.core.model.isoDate
@@ -75,6 +76,8 @@ import ayodong.emobilize.core.model.monthCells
 import ayodong.emobilize.core.model.parseDisplayTime
 import ayodong.emobilize.core.model.taskOccursOn
 import ayodong.emobilize.core.model.weekOf
+import ayodong.emobilize.core.ui.component.deadlineLabel
+import ayodong.emobilize.core.ui.component.formatInputDate
 import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import ayodong.emobilize.core.ui.dock.FabAction
 import ayodong.emobilize.core.ui.theme.AppMetrics
@@ -631,7 +634,7 @@ private fun DayAgenda(
                 AgendaCard(
                     key = "block-${block.id}",
                     title = block.title,
-                    kind = "Regular Schedule",
+                    kind = stringResource(EventType.RegularSchedule.label),
                     category = block.category,
                     priority = null,
                     whenLabel = "${formatBlockTime(block.start)} to ${formatBlockTime(block.end)}",
@@ -652,7 +655,7 @@ private fun DayAgenda(
                 AgendaCard(
                     key = "task-${task.id}",
                     title = task.name,
-                    kind = task.eventType.label,
+                    kind = stringResource(task.eventType.label),
                     category = task.category,
                     priority = task.priority,
                     whenLabel = taskWhenLabel(task),
@@ -840,7 +843,7 @@ private fun RouteRow(card: AgendaCard, first: Boolean, last: Boolean, pending: F
     val color = card.category?.let { palette.categoryColor(it) } ?: palette.text
     val menu = if (card.selected) pending?.let { palette.menuColor(it) } else null
     val click = card.onClick
-    val via = listOfNotNull(card.kind, card.category?.name, card.priority?.name, card.whenLabel, card.reminder)
+    val via = listOfNotNull(card.kind, card.category?.name, card.priority?.let { stringResource(it.label) }, card.whenLabel, card.reminder)
         .joinToString(" \u00B7 ")
     Row(
         Modifier
@@ -925,9 +928,11 @@ private fun clock(hours: Float): String {
     return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
 }
 
+@Composable
 private fun ReminderOption.reminderLabel(): String? =
-    takeIf { it != ReminderOption.None }?.label
+    takeIf { it != ReminderOption.None }?.let { stringResource(it.label) }
 
+@Composable
 private fun taskWhenLabel(task: Task): String? {
     val range = task.range
     if (range != null) {
@@ -939,12 +944,13 @@ private fun taskWhenLabel(task: Task): String? {
     }
     val time = task.time
     val end = task.eventEndTime
+    val deadline = task.deadlineLabel()
     return when {
-        time != null && !end.isNullOrBlank() && task.deadline.isNotBlank() -> "${task.deadline}, $time to $end"
+        time != null && !end.isNullOrBlank() && deadline.isNotBlank() -> "$deadline, $time to $end"
         time != null && !end.isNullOrBlank() -> "$time to $end"
-        time != null && task.deadline.isNotBlank() -> "${task.deadline}, $time"
+        time != null && deadline.isNotBlank() -> "$deadline, $time"
         time != null -> time
-        task.deadline.isNotBlank() -> task.deadline
+        deadline.isNotBlank() -> deadline
         else -> null
     }
 }

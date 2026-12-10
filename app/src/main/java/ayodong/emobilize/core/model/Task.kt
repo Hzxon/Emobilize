@@ -1,8 +1,9 @@
 package ayodong.emobilize.core.model
 
+import androidx.annotation.StringRes
+import ayodong.emobilize.R
 import java.time.Duration
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -80,22 +81,26 @@ enum class FilterKey { All, Today, Tomorrow, Later }
 
 enum class ScheduleMode { Deadline, Range }
 
-enum class EventType(val label: String) {
-    Event("Event"),
-    Task("Task"),
-    RegularSchedule("Regular Schedule"),
+enum class EventType(@StringRes val label: Int) {
+    Event(R.string.event_type_event),
+    Task(R.string.event_type_task),
+    RegularSchedule(R.string.event_type_regular_schedule),
 }
 
 /** [lead] is how long before the due time the reminder fires; null means no reminder. */
-enum class ReminderOption(val label: String, val lead: Duration?) {
-    None("None", null),
-    AtDeadline("At deadline", Duration.ZERO),
-    TenMinutesBefore("10 minutes before", Duration.ofMinutes(10)),
-    OneHourBefore("1 hour before", Duration.ofHours(1)),
-    OneDayBefore("1 day before", Duration.ofDays(1)),
+enum class ReminderOption(@StringRes val label: Int, val lead: Duration?) {
+    None(R.string.reminder_option_none, null),
+    AtDeadline(R.string.reminder_option_at_deadline, Duration.ZERO),
+    TenMinutesBefore(R.string.reminder_option_10_minutes, Duration.ofMinutes(10)),
+    OneHourBefore(R.string.reminder_option_1_hour, Duration.ofHours(1)),
+    OneDayBefore(R.string.reminder_option_1_day, Duration.ofDays(1)),
 }
 
-enum class Priority { Low, Medium, High }
+enum class Priority(@StringRes val label: Int) {
+    Low(R.string.priority_low),
+    Medium(R.string.priority_medium),
+    High(R.string.priority_high),
+}
 
 enum class TaskStatus { Todo, Progress, Done }
 
@@ -120,22 +125,10 @@ data class Task(
     val description: String = "",
     val estimateMinutes: Int? = null,
 ) {
-    // Worked out from [date] on every read, so "Today" moves on at midnight.
-    val deadline: String get() = date?.let { formatInputDate(isoDate(it)) }.orEmpty()
     fun filterKey(today: LocalDate = LocalDate.now()): FilterKey = date?.let { filterKeyFor(isoDate(it), today) } ?: FilterKey.All
 }
 
-private val monthDay: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.US)
 fun isoDate(date: LocalDate): String = date.toString()
-
-fun formatInputDate(iso: String, today: LocalDate = LocalDate.now()): String {
-    val date = LocalDate.parse(iso)
-    return when (date) {
-        today -> "Today"
-        today.plusDays(1) -> "Tomorrow"
-        else -> date.format(monthDay)
-    }
-}
 
 fun parseDisplayTime(time: String): Float {
     val parts = time.split(" ")

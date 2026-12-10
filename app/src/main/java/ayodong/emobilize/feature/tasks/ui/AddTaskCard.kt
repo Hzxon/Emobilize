@@ -466,7 +466,7 @@ internal fun ReminderOptions(draft: TaskDraft) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = option.label.uppercase(),
+                    text = stringResource(option.label).uppercase(),
                     style = appStyle(11.sp, if (selected) FontWeight.ExtraBold else FontWeight.Bold, letterSpacing = 1.sp),
                     color = contentColor,
                 )

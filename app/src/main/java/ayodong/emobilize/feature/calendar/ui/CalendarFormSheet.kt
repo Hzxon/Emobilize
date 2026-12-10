@@ -141,7 +141,7 @@ fun CalendarFormSheet(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                type.label.uppercase(),
+                                stringResource(type.label).uppercase(),
                                 style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                                 color = if (active) palette.onFilled else palette.text,
                             )
@@ -411,7 +411,7 @@ private fun ReminderPicker(draft: TaskDraft) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    option.label.uppercase(),
+                    stringResource(option.label).uppercase(),
                     style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                     color = if (active) palette.onFilled else palette.text,
                 )

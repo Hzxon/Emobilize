@@ -1,5 +1,8 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import androidx.compose.ui.res.stringResource
+import ayodong.emobilize.core.ui.component.deadlineLabel
+import ayodong.emobilize.core.ui.component.formatInputDate
 import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -56,7 +59,6 @@ import androidx.compose.ui.unit.sp
 import ayodong.emobilize.core.model.FilterKey
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
-import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.formatInputTime
 import ayodong.emobilize.core.model.inputToHours
 import ayodong.emobilize.core.model.isOverdue
@@ -280,7 +282,7 @@ private fun Ticket(
             "TRIP" to (trip(task) ?: "NONE"),
             "PLATFORM" to (task.category?.name ?: "NONE"),
             "CLASS" to (task.priority?.name ?: "NONE"),
-            "ALERT" to if (task.reminder == ReminderOption.None) "NONE" else task.reminder.label,
+            "ALERT" to if (task.reminder == ReminderOption.None) "NONE" else stringResource(task.reminder.label),
         )
         facts.chunked(3).forEachIndexed { index, row ->
             if (index > 0) Spacer(Modifier.height(14.dp))
@@ -400,15 +402,17 @@ private fun departure(task: Task): String? {
     return task.time?.takeIf { it.isNotBlank() }?.let { clock(parseDisplayTime(it)) }
 }
 
+@Composable
 private fun dateLabel(task: Task): String? {
     val range = task.range
     return when {
         range != null -> formatInputDate(range.startDate)
-        task.filterKey() == FilterKey.Today && task.deadline.isBlank() -> null
-        else -> task.deadline.takeIf { it.isNotBlank() }
+        task.filterKey() == FilterKey.Today && task.deadlineLabel().isBlank() -> null
+        else -> task.deadlineLabel().takeIf { it.isNotBlank() }
     }
 }
 
+@Composable
 private fun trip(task: Task): String? {
     val range = task.range
     val minutes = when {

@@ -92,4 +92,39 @@
     <string name="form_error_whole_numbers">Use whole numbers only</string>
     <string name="form_error_minutes_range">Enter 1 to 1440 minutes</string>
     <string name="form_error_end_before_start">End time must be after start time</string>
+
+    <!-- Dates, priorities and enum labels -->
+    <string name="common_today">Today</string>
+    <string name="common_tomorrow">Tomorrow</string>
+    <string name="event_type_event">Event</string>
+    <string name="event_type_task">Task</string>
+    <string name="event_type_regular_schedule">Regular Schedule</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="reminder_option_none">None</string>
+    <string name="reminder_option_at_deadline">At deadline</string>
+    <string name="reminder_option_10_minutes">10 minutes before</string>
+    <string name="reminder_option_1_hour">1 hour before</string>
+    <string name="reminder_option_1_day">1 day before</string>
+
+    <!-- Reminder due labels -->
+    <plurals name="reminders_span_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d mins</item>
+    </plurals>
+    <plurals name="reminders_span_hours">
+        <item quantity="one">%d hr</item>
+        <item quantity="other">%d hrs</item>
+    </plurals>
+    <plurals name="reminders_span_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="reminders_due_in">Due in %1$s</string>
+    <string name="reminders_starts_in">Starts in %1$s</string>
+    <string name="reminders_due_now">Due now</string>
+    <string name="reminders_starts_now">Starts now</string>
+    <string name="reminders_passed_ago">Passed %1$s ago</string>
+    <string name="reminders_deadline_passed">Deadline passed</string>
 </resources>

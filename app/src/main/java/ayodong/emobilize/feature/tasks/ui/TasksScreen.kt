@@ -1,6 +1,8 @@
 package ayodong.emobilize.feature.tasks.ui
 
 import ayodong.emobilize.core.ui.component.UndoSnackbar
+import ayodong.emobilize.core.ui.component.deadlineLabel
+import ayodong.emobilize.core.ui.component.formatInputDate
 import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -79,7 +81,6 @@ import ayodong.emobilize.core.model.FilterKey
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TaskStatus
 import ayodong.emobilize.core.model.deadlineRank
-import ayodong.emobilize.core.model.formatInputDate
 import ayodong.emobilize.core.model.inputToHours
 import ayodong.emobilize.core.model.isOverdue
 import ayodong.emobilize.core.model.parseDisplayTime
@@ -899,6 +900,7 @@ internal fun formatWait(hours: Float): String {
 }
 
 // Second line of a row: priority, then the trip length or the day it runs when not today.
+@Composable
 private fun via(task: Task): String? {
     val range = task.range
     val trip = when {
@@ -911,7 +913,7 @@ private fun via(task: Task): String? {
     val day = when {
         task.filterKey() == FilterKey.Today -> null
         range != null -> formatInputDate(range.startDate)
-        else -> task.deadline.takeIf { it.isNotBlank() }
+        else -> task.deadlineLabel().takeIf { it.isNotBlank() }
     }
     return listOfNotNull(task.priority?.name, trip, day).joinToString(" \u00B7 ").ifBlank { null }
 }
