@@ -60,9 +60,13 @@ class BoardFilterTest {
     }
 
     @Test
-    fun yesterdaysTaskLeavesToday() {
-        // Saved as "Today" yesterday; the label must follow the date, not the day it was saved.
-        val task = Task(61, "Yesterday's errand", null, today.minusDays(1))
-        assertTrue(boardTasks(listOf(task), BoardFilter.Today, today).isEmpty())
+    fun pastTasksStayInTodayAsOverdue() {
+        val single = Task(61, "Yesterday's errand", null, today.minusDays(1))
+        val day = today.minusDays(3).toString()
+        val range = Task(62, "Last week's trip", null, null, range = DateRange(day, "09:00", day, "17:00"))
+        val past = listOf(single, range)
+
+        assertEquals(past, boardTasks(past, BoardFilter.Today, today))
+        assertTrue(boardTasks(past, BoardFilter.Upcoming, today).isEmpty())
     }
 }
