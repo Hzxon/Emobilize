@@ -1,6 +1,6 @@
 # Arsitektur Emobilize (UAS)
 
-Kondisi kode untuk UAS IF570. `PROJECT_REPORT.md` dan `README.txt` adalah laporan UTS dan menggambarkan versi in-memory.
+Kondisi kode untuk UAS IF570. `PROJECT_REPORT.md` dan `README.txt` adalah laporan UTS yang sudah diperbarui mengikuti kode ini.
 
 ## Lapisan
 
@@ -38,7 +38,7 @@ Repository (Room)              core/data/local/RoomRepositories.kt
 
 Setiap sync (delta sync):
 
-1. menarik hanya baris yang berubah di server sejak sync terakhir. Cursor per tabel memakai `server_updated_at`, yang diisi trigger Postgres dengan jam server (`supabase/migrations/002_delta_sync_and_purge.sql`),
+1. menarik hanya baris yang berubah di server sejak sync terakhir, per halaman 500 baris dengan keyset `(server_updated_at, id)` (`RemoteDataSource.fetchPages`). Cursor per tabel memakai `server_updated_at`, yang diisi trigger Postgres dengan jam server (`supabase/migrations/002_delta_sync_and_purge.sql`),
 2. menyimpan salinan server yang lebih baru,
 3. mendorong baris `dirty` yang masih lebih baru dengan `upsert` pada kunci `(user_id, id)`,
 4. menghapus permanen tombstone lokal yang sudah tersinkron dan lebih tua dari 60 hari.
@@ -53,11 +53,11 @@ Jika sync terakhir lebih dari 60 hari lalu, atau akun di ponsel berganti, cursor
 
 ### Indikator status
 
-Header Tasks dan Calendar menampilkan `SYNCED`, `n PENDING`, `SYNCING`, `OFFLINE`, atau `RETRY` (`MainShell.SyncBadge`). Settings menampilkan kalimat lengkapnya. Mode tamu tidak menampilkan indikator karena datanya tidak pernah keluar dari ponsel.
+Header Tasks dan Calendar menampilkan `SYNCED`, `n PENDING`, `SYNCING`, `OFFLINE`, atau `RETRY` (`MainShell.SyncBadge`). Settings menampilkan kalimat lengkapnya. Mode tamu tidak menampilkan indikator karena datanya tidak pernah keluar dari ponsel. Keluar akun saat sync gagal membuka dialog yang memperingatkan bahwa perubahan belum tersinkron akan dibuang.
 
 ## Database online
 
-Supabase (Postgres + Auth). Skema dan aturan akses ada di `supabase/schema.sql`: row level security membatasi setiap baris ke `auth.uid()`. Aplikasi hanya memakai publishable key dari `local.properties` (tidak masuk git).
+Supabase (Postgres + Auth). Skema dan aturan akses ada di `supabase/schema.sql`: row level security membatasi setiap baris ke `auth.uid()`. `supabase/migrations/003_harden_sync_functions.sql` mengunci `search_path` fungsi trigger, mencabut hak `delete` dari `authenticated` (aplikasi hanya menulis tombstone), dan menjadwalkan purge tombstone 60 hari lewat `pg_cron`. Aplikasi hanya memakai publishable key dari `local.properties` (tidak masuk git).
 
 ## Fitur native: pengingat
 

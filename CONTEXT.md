@@ -31,6 +31,7 @@ Emobilize/
   AGENTS.md                            <- aturan untuk agent AI (CLAUDE.md menunjuk ke sini)
   CONTEXT.md
   DESIGN.md
+  supabase/schema.sql, supabase/migrations/   (002 delta sync dan purge, 003 hardening fungsi sync)
   app/src/main/
     AndroidManifest.xml
     java/ayodong/emobilize/
@@ -41,12 +42,13 @@ Emobilize/
         domain/      Repositories.kt   (TaskRepository, ScheduleRepository, CategoryRepository, AppSettingsRepository)
         data/        InMemory*Repository, Preferences*Repository, FakeRepositories.kt, SampleData.kt
         data/local/  Room: EmobilizeDatabase.kt, LocalStore.kt, RoomRepositories.kt
-        data/remote/ RemoteDataSource.kt   (tabel Supabase)
-        sync/        SyncManager.kt   (sync otomatis, SyncState)
+        data/remote/ RemoteDataSource.kt   (tabel Supabase, tarik per halaman 500 baris dengan keyset)
+        sync/        SyncManager.kt   (sync otomatis, SyncState), SyncMerge.kt (aturan gabung dan tombstone 60 hari)
+        notify/      ReminderScheduler.kt, ReminderReceiver.kt, Reminders.kt   (alarm pengingat)
         di/          AppContainer.kt   (repository bersama saja)
         navigation/  AppRoute.kt, AppNavHost.kt, MainShell.kt, ShellViewModel.kt
         ui/theme/    Palette, Shadcn, Type, Metrics, Theme, EmobilizeLogo
-        ui/component/FormField.kt
+        ui/component/FormField.kt, MinuteClock.kt   (rememberMinuteClock: jam yang menyegarkan tiap menit dan saat resume)
         ui/form/     TaskDraft.kt, FormPickers.kt (dipakai form Tasks dan Calendar)
         ui/dock/     RadialDock.kt, RadialMenu.kt, DockModels.kt
       feature/                         <- satu pemilik per folder
@@ -54,7 +56,7 @@ Emobilize/
         calendar/    ui/ (CalendarScreen, CalendarFormSheet, CalendarViewModel, CalendarFormViewModel), di/
         settings/    domain/SaveSettingsUseCase.kt, ui/ (SettingsScreen, SettingsViewModel), di/
         reminders/   ui/ (ReminderScreen, ExpandableReminderCard, RemindersViewModel), di/
-        auth/        domain/ (AuthRepository, use case), data/ (Preferences, Fake), ui/, di/
+        auth/        domain/ (AuthRepository, use case), data/ (SupabaseAuthRepository, Fake), ui/, di/
         splash/      ui/SplashScreen.kt
     res/
       font/                            <- Inter Tight (variable), IBM Plex Mono
@@ -70,7 +72,7 @@ Package: `ayodong.emobilize`. Satu modul Gradle: `:app`. `minSdk` 28. `compileSd
 | --- | --- | --- |
 | Daftar rute, kapan form muncul | `core/navigation/AppNavHost.kt` | `AppNavHost` |
 | Tombol header (Reminders, Settings), pindah tab, radial menu | `core/navigation/MainShell.kt` | `MainShell`, `HeaderButton` |
-| Preferensi aplikasi dan kategori | `feature/settings/ui/SettingsScreen.kt` | `SettingsScreen` |
+| Preferensi aplikasi dan kategori (kegagalan simpan tampil sebagai teks error di atas Save Changes) | `feature/settings/ui/SettingsScreen.kt` | `SettingsScreen` |
 | Papan keberangkatan, filter, baris tugas | `feature/tasks/ui/TasksScreen.kt` | `TasksScreen`, `BoardRow`, `NextStrip`, `LastService` |
 | Kartu Add di tab Tasks | `feature/tasks/ui/AddTaskCard.kt` | `AddTaskCard` |
 | Sheet edit tugas | `feature/tasks/ui/TaskFormSheet.kt` | `TaskFormSheet`, `DateField`, `TimeField` |
@@ -101,7 +103,7 @@ Jangan menambah palet baru. Nilai token dijelaskan di `DESIGN.md`.
 
 Produk: aplikasi tugas dan kalender. Data di Room (sumber kebenaran), disinkronkan ke Supabase oleh `core/sync/SyncManager.kt`. Arsitektur dan strategi konflik di `ARCHITECTURE.md`.
 
-Dua tab: Tasks (judul Departures) dan Calendar (judul Route map). Tidak ada bar navigasi. Tombol persegi mengambang di tengah bawah: ketuk untuk pindah tab, tahan atau seret untuk membuka radial menu. Ikon gear di header membuka Settings. Tema hanya diubah dari Settings.
+Dua tab: Tasks (judul Departures) dan Calendar (judul Route map). Tidak ada bar navigasi. Tombol persegi mengambang di tengah bawah: ketuk untuk pindah tab, tahan atau seret untuk membuka radial menu. Ikon gear di header membuka Settings. Tema hanya diubah dari Settings. Keluar akun saat sync gagal dan masih ada perubahan belum tersinkron membuka dialog "Sign out without syncing?" yang menyatakan perubahan itu akan dibuang.
 
 ### Tasks
 
