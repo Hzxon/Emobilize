@@ -50,7 +50,8 @@ fun FormField(
         },
         textStyle = appStyle(16.sp, FontWeight.SemiBold),
         visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        // Enter in a multi-line field starts a new line instead of moving focus.
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = if (singleLine) imeAction else ImeAction.Default),
         shape = RoundedCornerShape(ShadcnRadius.lg),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = palette.text,
