@@ -3,13 +3,13 @@ package ayodong.emobilize.feature.tasks.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,10 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,20 +44,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ayodong.emobilize.core.model.Category
-import ayodong.emobilize.core.model.Priority
-import ayodong.emobilize.core.model.ScheduleMode
 import ayodong.emobilize.core.ui.component.FormField
-import ayodong.emobilize.core.ui.component.errorInk
-import ayodong.emobilize.core.ui.form.DateField
-import ayodong.emobilize.core.ui.form.RangeRow
 import ayodong.emobilize.core.ui.form.SectionLabel
 import ayodong.emobilize.core.ui.form.TaskDraft
-import ayodong.emobilize.core.ui.form.TimeField
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
-import ayodong.emobilize.core.ui.theme.at
-import ayodong.emobilize.core.ui.theme.categoryColor
-import ayodong.emobilize.core.ui.theme.priorityColor
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +65,6 @@ fun TaskFormSheet(
     val palette = LocalPalette.current
     val shape = RectangleShape
     val scrimSource = remember { MutableInteractionSource() }
-    val sheetSource = remember { MutableInteractionSource() }
     var showErrors by remember { mutableStateOf(false) }
     Box(
         Modifier
@@ -89,7 +77,8 @@ fun TaskFormSheet(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .clickable(interactionSource = sheetSource, indication = null) {},
+                // Swallows taps so they don't reach the scrim, without a semantics node over the form.
+                .pointerInput(Unit) { detectTapGestures() },
         ) {
             Column(
                 Modifier
@@ -124,7 +113,7 @@ fun TaskFormSheet(
                     value = draft.description,
                     onValueChange = { draft.description = it },
                     label = "Description",
-                    error = if (showErrors) draft.descriptionError() else null,
+                    error = null,
                     keyboardType = KeyboardType.Text,
                     singleLine = false,
                     minLines = 3,
@@ -137,140 +126,23 @@ fun TaskFormSheet(
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
                 )
+                // The same option rows as the Add card, so a choice can also be cleared here.
                 Spacer(Modifier.height(24.dp))
                 SectionLabel("Category")
-                FlowRow(
-                    modifier = Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    categories.forEach { category ->
-                        val color = palette.categoryColor(category)
-                        val selected = draft.category == category
-                        Text(
-                            text = category.name.uppercase(),
-                            modifier = Modifier
-                                .clip(RectangleShape)
-                                .background(if (selected) color else color.at(0x18))
-                                .clickable { draft.category = category }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
-                            color = if (selected) palette.onDark else color,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(8.dp))
+                CategoryOptions(draft, categories)
+                Spacer(Modifier.height(6.dp))
                 SectionLabel("Priority")
-                Row(
-                    modifier = Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Priority.entries.forEach { level ->
-                        val color = palette.priorityColor(level)
-                        val selected = draft.priority == level
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RectangleShape)
-                                .background(if (selected) color else color.at(0x18))
-                                .clickable { draft.priority = level }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                level.name.uppercase(),
-                                style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
-                                color = if (selected) palette.onDark else color,
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(8.dp))
+                PriorityOptions(draft)
+                Spacer(Modifier.height(6.dp))
                 SectionLabel("Schedule")
-                Row(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .fillMaxWidth()
-                        .border(2.dp, palette.text, RectangleShape),
-                ) {
-                    ScheduleMode.entries.forEachIndexed { index, mode ->
-                        val active = draft.includeSchedule && draft.scheduleMode == mode
-                        val label = if (mode == ScheduleMode.Deadline) "Deadline" else "Time range"
-                        if (index > 0) Box(Modifier.width(2.dp).height(44.dp).background(palette.text))
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .background(if (active) palette.primary else palette.card)
-                                .selectable(
-                                    selected = active,
-                                    role = Role.Tab,
-                                    onClick = {
-                                        draft.includeSchedule = true
-                                        draft.scheduleMode = mode
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                label.uppercase(),
-                                style = appStyle(12.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
-                                color = if (active) palette.onFilled else palette.text,
-                            )
-                        }
-                    }
-                }
-                if (draft.includeSchedule && draft.scheduleMode == ScheduleMode.Deadline) {
-                    Row(
-                        modifier = Modifier.padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        DateField(
-                            value = draft.date,
-                            onValue = { draft.date = it },
-                            valid = !showErrors || draft.date.isNotBlank(),
-                            modifier = Modifier.weight(3f),
-                        )
-                        TimeField(
-                            value = draft.time,
-                            onValue = { draft.time = it },
-                            allowClear = true,
-                            modifier = Modifier.weight(2f),
-                        )
-                    }
-                    Text(
-                        "Time is optional",
-                        modifier = Modifier.padding(top = 5.dp),
-                        style = appStyle(12.sp, FontWeight.Medium),
-                        color = palette.textMuted,
-                    )
-                    if (showErrors && draft.date.isBlank()) {
-                        Text(
-                            "Choose a date",
-                            modifier = Modifier.padding(top = 4.dp),
-                            style = appStyle(12.sp, FontWeight.Medium),
-                            color = errorInk(palette),
-                        )
-                    }
-                } else if (draft.includeSchedule) {
-                    RangeRow("FROM", draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
-                        draft.startDate = date
-                        draft.startTime = time
-                    }
-                    val valid = draft.rangeValid()
-                    RangeRow("TO", draft.endDate, draft.endTime, minDate = draft.startDate, rangeValid = valid) { date, time ->
-                        draft.endDate = date
-                        draft.endTime = time
-                    }
-                    if (!valid) {
-                        Text(
-                            "End time must be after start time",
-                            modifier = Modifier.padding(top = 5.dp),
-                            style = appStyle(11.sp),
-                            color = palette.danger,
-                        )
-                    }
-                }
+                Spacer(Modifier.height(8.dp))
+                ScheduleOptions(draft, showErrors)
+                Spacer(Modifier.height(6.dp))
+                SectionLabel("Reminder")
+                Spacer(Modifier.height(8.dp))
+                ReminderOptions(draft)
                 Spacer(Modifier.height(28.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
@@ -297,7 +169,7 @@ fun TaskFormSheet(
                             // Stays tappable while invalid: the tap is what reveals the field errors.
                             .clickable {
                                 showErrors = true
-                                if (canSubmit && draft.descriptionError() == null) onSubmit()
+                                if (canSubmit) onSubmit()
                             },
                         contentAlignment = Alignment.Center,
                     ) {

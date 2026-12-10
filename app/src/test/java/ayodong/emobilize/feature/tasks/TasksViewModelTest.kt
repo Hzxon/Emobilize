@@ -15,6 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+private const val UNDO_WINDOW_MS = 30_000L
+
 class TasksViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
@@ -51,10 +53,28 @@ class TasksViewModelTest {
     }
 
     @Test
-    fun addNeedsADescription() {
+    fun addAndEditAllowAnEmptyDescription() {
+        val add = TaskFormViewModel(tasks, categories, settings, taskId = null)
+        add.draft.name = "No description"
+        assertTrue(add.submitAdd())
+
+        val edit = TaskFormViewModel(tasks, categories, settings, taskId = 7L)
+        edit.draft.description = ""
+        assertTrue(edit.submitEdit())
+    }
+
+    @Test
+    fun addRefusesATimeWithoutADate() {
         val form = TaskFormViewModel(tasks, categories, settings, taskId = null)
-        form.draft.name = "No description"
+        form.draft.name = "Call the dentist"
+        form.draft.description = "Book a check-up"
+        form.draft.includeSchedule = true
+        form.draft.scheduleMode = ScheduleMode.Deadline
+        form.draft.time = "09:30"
+        val before = tasks.board.value.tasks.size
+
         assertFalse(form.submitAdd())
+        assertEquals(before, tasks.board.value.tasks.size)
     }
 
     @Test
@@ -66,6 +86,19 @@ class TasksViewModelTest {
         form.draft.name = "Renamed sprint"
         assertTrue(form.submitEdit())
         assertEquals("Renamed sprint", tasks.board.value.tasks.first { it.id == 7L }.name)
+    }
+
+    @Test
+    fun undoExpiresSoAStaleSnackbarCannotRevertIt() {
+        val viewModel = TasksViewModel(tasks, settings)
+        val id = tasks.board.value.tasks.first().id
+        viewModel.deleteTask(id)
+        assertTrue(viewModel.uiState.value.undo != null)
+
+        mainDispatcher.dispatcher.scheduler.advanceTimeBy(UNDO_WINDOW_MS + 1)
+        assertEquals(null, viewModel.uiState.value.undo)
+        viewModel.undo()
+        assertTrue(tasks.board.value.tasks.none { it.id == id })
     }
 
     @Test

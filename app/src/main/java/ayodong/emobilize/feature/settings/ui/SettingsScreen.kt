@@ -70,12 +70,13 @@ import ayodong.emobilize.core.ui.theme.appStyle
 import ayodong.emobilize.core.ui.theme.monoStyle
 import ayodong.emobilize.feature.settings.domain.LineDeletion
 import ayodong.emobilize.feature.settings.domain.LineEdits
+import ayodong.emobilize.feature.settings.domain.SaveResult
 
 @Composable
 fun SettingsScreen(
     appSettings: AppSettings,
     categories: List<Category>,
-    onSave: (AppSettings, LineEdits) -> Unit,
+    onSave: (AppSettings, LineEdits) -> SaveResult,
     onClose: () -> Unit,
     usage: Map<Long, LineUsage> = emptyMap(),
     accountEmail: String? = null,
@@ -89,6 +90,8 @@ fun SettingsScreen(
     var editingCategoryId by remember { mutableStateOf(categories.firstOrNull()?.id) }
     var deletingCategory by remember { mutableStateOf<Category?>(null) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    // Cleared as soon as the user changes anything, so it always describes the drafts on screen.
+    var saveError by remember(draftSettings, draftCategories, deletions) { mutableStateOf<String?>(null) }
     val hasChanges = draftSettings != appSettings || draftCategories != categories || deletions.isNotEmpty()
     val duplicateCodes = draftCategories
         .groupBy { it.code.trim().uppercase() }
@@ -318,13 +321,16 @@ fun SettingsScreen(
                     .background(palette.surface)
                     .padding(top = 8.dp, bottom = 12.dp),
             ) {
+                saveError?.let { Text(it, Modifier.padding(bottom = 8.dp), style = appStyle(12.sp), color = palette.danger) }
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(44.dp)
                         .clip(RoundedCornerShape(ShadcnRadius.lg))
                         .background(if (categoriesValid) palette.scheme.primary else palette.scheme.muted)
-                        .clickable(enabled = categoriesValid) { onSave(draftSettings, LineEdits(draftCategories, deletions)) },
+                        .clickable(enabled = categoriesValid) {
+                            saveError = onSave(draftSettings, LineEdits(draftCategories, deletions)).message()
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

@@ -41,8 +41,6 @@ class TaskDraft {
 
     fun titleError(): String? = if (name.isBlank()) "Enter a title" else null
 
-    fun descriptionError(): String? = if (description.isBlank()) "Enter a description" else null
-
     fun minutesError(): String? = when {
         minutes.isEmpty() -> null
         !minutes.all(Char::isDigit) -> "Use whole numbers only"

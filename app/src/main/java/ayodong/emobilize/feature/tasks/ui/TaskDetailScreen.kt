@@ -1,10 +1,12 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -62,8 +65,8 @@ import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
 import ayodong.emobilize.core.ui.theme.categoryColor
 import ayodong.emobilize.core.ui.theme.monoStyle
-import java.time.LocalDate
-import java.time.LocalTime
+import ayodong.emobilize.feature.tasks.domain.departureOf
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -85,7 +88,7 @@ fun TaskDetailScreen(
 ) {
     val palette = LocalPalette.current
     val scrimSource = remember { MutableInteractionSource() }
-    val panelSource = remember { MutableInteractionSource() }
+    val now by rememberMinuteClock()
     var lookedUp by remember(taskId) { mutableStateOf(false) }
     LaunchedEffect(taskId) { lookedUp = true }
     BackHandler(onBack = onBack)
@@ -117,7 +120,7 @@ fun TaskDetailScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "TKT ${taskId.toString().padStart(4, '0')} · ${LocalDate.now().format(ticketDate).uppercase(Locale.US)}",
+                    "TKT ${ticketNumber(taskId)} · ${now.format(ticketDate).uppercase(Locale.US)}",
                     style = monoStyle(12.sp, FontWeight.Medium),
                     color = palette.boardMuted,
                 )
@@ -128,7 +131,8 @@ fun TaskDetailScreen(
                     .then(panelModifier)
                     .fillMaxWidth()
                     .background(Color.White)
-                    .clickable(interactionSource = panelSource, indication = null) {},
+                    // Swallows taps so they don't reach the scrim, without merging the ticket into one node.
+                    .pointerInput(Unit) { detectTapGestures() },
             ) {
                 when {
                     !lookedUp -> Text(
@@ -150,7 +154,7 @@ fun TaskDetailScreen(
                             color = TicketMuted,
                         )
                     }
-                    else -> Ticket(task = task, done = isDone, inProgress = inProgress)
+                    else -> Ticket(task = task, done = isDone, inProgress = inProgress, now = now)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -186,10 +190,11 @@ private fun Ticket(
     task: Task,
     done: Boolean,
     inProgress: Boolean,
+    now: LocalDateTime,
 ) {
     val palette = LocalPalette.current
     val line = task.category?.let { palette.categoryColor(it) } ?: palette.boardGone
-    val overdue = !done && isOverdue(task, LocalTime.now().let { it.hour + it.minute / 60f })
+    val overdue = !done && isOverdue(departureOf(task), now.hour + now.minute / 60f, now.toLocalDate())
     val (stamp, stampColor) = when {
         done -> "ARRIVED" to Color(0xFF0057B8)
         inProgress -> "BOARDING" to Color(0xFF007A4D)
@@ -212,9 +217,10 @@ private fun Ticket(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                task.category?.name?.firstOrNull()?.uppercase() ?: "X",
+                task.category?.code ?: "X",
                 style = appStyle(17.sp, FontWeight.ExtraBold),
                 color = line,
+                maxLines = 1,
             )
         }
         Column(Modifier.weight(1f)) {
@@ -381,9 +387,12 @@ private fun TicketButton(label: String, container: Color, content: Color, onClic
     }
 }
 
+// Ids are epoch milliseconds; the last six digits repeat only every ~17 minutes of creation time.
+internal fun ticketNumber(id: Long): String = (id % 1_000_000).toString().padStart(4, '0')
+
 private fun clock(hours: Float): String {
     val total = (hours * 60f).roundToInt()
-    return "%02d:%02d".format(total / 60, total % 60)
+    return "%02d:%02d".format(Locale.ROOT, total / 60, total % 60)
 }
 
 private fun departure(task: Task): String? {
@@ -409,9 +418,5 @@ private fun trip(task: Task): String? {
         task.estimateMinutes != null -> task.estimateMinutes
         else -> return null
     }
-    return when {
-        minutes < 60 -> "$minutes min"
-        minutes % 60 == 0 -> "${minutes / 60} h"
-        else -> "${minutes / 60} h ${minutes % 60}"
-    }
+    return formatWait(minutes / 60f)
 }
