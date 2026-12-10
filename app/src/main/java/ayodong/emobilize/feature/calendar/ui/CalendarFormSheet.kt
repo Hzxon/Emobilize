@@ -86,7 +86,7 @@ fun CalendarFormSheet(
         Box(
             Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = scrimSource, indication = null, onClickLabel = "Close", onClick = onDismiss),
+                .clickable(interactionSource = scrimSource, indication = null, onClickLabel = stringResource(R.string.calendar_form_close), onClick = onDismiss),
         )
         BoxWithConstraints(
             Modifier
@@ -114,7 +114,7 @@ fun CalendarFormSheet(
                 FormField(
                     value = draft.name,
                     onValueChange = { draft.name = it },
-                    label = "Title",
+                    label = stringResource(R.string.form_title),
                     error = if (showErrors) draft.titleError()?.let { stringResource(it) } else null,
                     keyboardType = KeyboardType.Text,
                 )
@@ -164,18 +164,18 @@ fun CalendarFormSheet(
                 }
                 if (showErrors) {
                     val scheduleError = when (draft.eventType) {
-                        EventType.Event -> if (draft.date.isBlank()) "Choose a date" else null
+                        EventType.Event -> if (draft.date.isBlank()) R.string.form_choose_date else null
                         EventType.Task -> when {
-                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Deadline && draft.date.isBlank() -> "Choose a date"
-                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Range && !draft.rangeValid() -> "End time must be after start time"
+                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Deadline && draft.date.isBlank() -> R.string.form_choose_date
+                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Range && !draft.rangeValid() -> R.string.form_error_end_before_start
                             else -> null
                         }
-                        EventType.RegularSchedule -> if (!draft.rangeValid()) BlockTimeError else null
+                        EventType.RegularSchedule -> if (!draft.rangeValid()) R.string.calendar_form_block_time_error else null
                     }
                     if (scheduleError != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            scheduleError,
+                            stringResource(scheduleError),
                             style = appStyle(12.sp, FontWeight.Medium),
                             color = errorInk(palette),
                         )
@@ -184,7 +184,7 @@ fun CalendarFormSheet(
                 Spacer(Modifier.height(22.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineAction(
-                        label = "CANCEL",
+                        label = stringResource(R.string.common_cancel_upper),
                         enabled = true,
                         modifier = Modifier.weight(1f),
                         onClick = onDismiss,
@@ -210,7 +210,7 @@ fun CalendarFormSheet(
 private fun EventFields(draft: TaskDraft, categories: List<Category>) {
     val palette = LocalPalette.current
     val timeError = draft.eventTimeError()
-    SectionLabel("Date & Time")
+    SectionLabel(stringResource(R.string.calendar_form_date_time))
     Row(
         modifier = Modifier.padding(top = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -221,7 +221,7 @@ private fun EventFields(draft: TaskDraft, categories: List<Category>) {
             onValue = { draft.startTime = it },
             allowClear = true,
             valid = timeError == null,
-            placeholder = "Start",
+            placeholder = stringResource(R.string.calendar_form_start),
             modifier = Modifier.weight(1f),
         )
         TimeField(
@@ -229,7 +229,7 @@ private fun EventFields(draft: TaskDraft, categories: List<Category>) {
             onValue = { draft.endTime = it },
             allowClear = true,
             valid = timeError == null,
-            placeholder = "End",
+            placeholder = stringResource(R.string.calendar_form_end),
             modifier = Modifier.weight(1f),
         )
     }
@@ -251,7 +251,7 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
     val palette = LocalPalette.current
     CategoryPicker(draft, categories)
     Spacer(Modifier.height(14.dp))
-    SectionLabel("Priority")
+    SectionLabel(stringResource(R.string.form_priority))
     Row(
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -269,7 +269,7 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    level.name.uppercase(),
+                    stringResource(level.label).uppercase(),
                     style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                     color = if (selected) palette.onDark else color,
                 )
@@ -277,7 +277,7 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
         }
     }
     Spacer(Modifier.height(14.dp))
-    SectionLabel("Schedule")
+    SectionLabel(stringResource(R.string.form_schedule))
     Row(
         modifier = Modifier
             .padding(top = 8.dp)
@@ -286,7 +286,7 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
     ) {
         ScheduleMode.entries.forEachIndexed { index, mode ->
             val active = draft.scheduleMode == mode
-            val label = if (mode == ScheduleMode.Deadline) "Deadline" else "Time range"
+            val label = stringResource(if (mode == ScheduleMode.Deadline) R.string.form_deadline else R.string.form_time_range)
             if (index > 0) Box(Modifier.width(2.dp).height(44.dp).background(palette.text))
             Box(
                 modifier = Modifier
@@ -322,7 +322,7 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
             )
         }
         Text(
-            "Time is optional",
+            stringResource(R.string.form_time_optional),
             modifier = Modifier.padding(top = 5.dp),
             style = appStyle(11.sp),
             color = palette.textMuted,
@@ -335,18 +335,18 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
 @Composable
 private fun ScheduleFields(draft: TaskDraft) {
     val palette = LocalPalette.current
-    RangeRow("FROM", draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
+    RangeRow(stringResource(R.string.form_from), draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
         draft.startDate = date
         draft.startTime = time
     }
     val valid = draft.rangeValid()
-    RangeRow("TO", draft.endDate, draft.endTime, minDate = draft.startDate, rangeValid = valid) { date, time ->
+    RangeRow(stringResource(R.string.form_to), draft.endDate, draft.endTime, minDate = draft.startDate, rangeValid = valid) { date, time ->
         draft.endDate = date
         draft.endTime = time
     }
     if (!valid) {
         Text(
-            "End time must be after start time",
+            stringResource(R.string.form_error_end_before_start),
             modifier = Modifier.padding(top = 5.dp),
             style = appStyle(11.sp),
             color = palette.danger,
@@ -354,13 +354,11 @@ private fun ScheduleFields(draft: TaskDraft) {
     }
 }
 
-private const val BlockTimeError = "End time must be after start time. Overnight blocks are not supported; end it by midnight."
-
 // A Regular Schedule is one block on one day, so TO only takes a time and follows FROM's date.
 @Composable
 private fun BlockFields(draft: TaskDraft) {
     val palette = LocalPalette.current
-    RangeRow("FROM", draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
+    RangeRow(stringResource(R.string.form_from), draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
         draft.startDate = date
         draft.endDate = date
         draft.startTime = time
@@ -370,7 +368,7 @@ private fun BlockFields(draft: TaskDraft) {
         modifier = Modifier.padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("TO", modifier = Modifier.width(34.dp), style = appStyle(11.sp, FontWeight.Bold), color = palette.textMuted)
+        Text(stringResource(R.string.form_to), modifier = Modifier.width(34.dp), style = appStyle(11.sp, FontWeight.Bold), color = palette.textMuted)
         TimeField(
             value = draft.endTime,
             onValue = { draft.endTime = it },
@@ -381,7 +379,7 @@ private fun BlockFields(draft: TaskDraft) {
     }
     if (!valid) {
         Text(
-            BlockTimeError,
+            stringResource(R.string.calendar_form_block_time_error),
             modifier = Modifier.padding(top = 5.dp),
             style = appStyle(11.sp),
             color = palette.danger,
@@ -393,7 +391,7 @@ private fun BlockFields(draft: TaskDraft) {
 @Composable
 private fun ReminderPicker(draft: TaskDraft) {
     val palette = LocalPalette.current
-    SectionLabel("Reminder")
+    SectionLabel(stringResource(R.string.form_reminder))
     FlowRow(
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -424,7 +422,7 @@ private fun ReminderPicker(draft: TaskDraft) {
 @Composable
 private fun CategoryPicker(draft: TaskDraft, categories: List<Category>) {
     val palette = LocalPalette.current
-    SectionLabel("Category")
+    SectionLabel(stringResource(R.string.form_category))
     FlowRow(
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

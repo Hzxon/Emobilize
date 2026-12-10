@@ -231,4 +231,45 @@
     <string name="tasks_fact_alert">ALERT</string>
     <string name="tasks_fact_any">ANY</string>
     <string name="tasks_fact_none">NONE</string>
+
+    <!-- Calendar -->
+    <string name="calendar_title">Route map</string>
+    <string name="calendar_delete_item">DELETE CALENDAR ITEM</string>
+    <string name="calendar_week_kicker">WEEK %1$d \u00B7 %2$s</string>
+    <string name="calendar_today">TODAY</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_previous_week">Previous week</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_next_week">Next week</string>
+    <string name="calendar_view_month">Month</string>
+    <string name="calendar_view_week">Week</string>
+    <string name="calendar_select_delete">Select a calendar item to delete</string>
+    <string name="calendar_select_edit">Select a calendar item to edit</string>
+    <string name="calendar_day_description">%1$s %2$d</string>
+    <string name="calendar_day_today">, today</string>
+    <string name="calendar_day_no_service">, no service</string>
+    <string name="calendar_cell_today">today</string>
+    <string name="calendar_cell_has_items">has items</string>
+    <string name="calendar_cell_empty">nothing scheduled</string>
+    <string name="calendar_when_time_range">%1$s to %2$s</string>
+    <string name="calendar_when_date_time">%1$s, %2$s</string>
+    <string name="calendar_when_date_time_range">%1$s, %2$s to %3$s</string>
+    <string name="calendar_when_dates">%1$s, %2$s to %3$s, %4$s</string>
+    <string name="calendar_day_title_today">Today \u00B7 %1$s</string>
+    <plurals name="calendar_stops">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
+    <string name="calendar_empty_title">Nothing scheduled</string>
+    <string name="calendar_empty_body">No service on this day.</string>
+    <string name="calendar_add_event">ADD AN EVENT</string>
+    <string name="calendar_time_any">ANY</string>
+    <string name="calendar_you_are_here">YOU ARE HERE</string>
+
+    <!-- Calendar: form -->
+    <string name="calendar_form_close">Close</string>
+    <string name="calendar_form_date_time">Date &amp; Time</string>
+    <string name="calendar_form_start">Start</string>
+    <string name="calendar_form_end">End</string>
+    <string name="calendar_form_block_time_error">End time must be after start time. Overnight blocks are not supported; end it by midnight.</string>
 </resources>

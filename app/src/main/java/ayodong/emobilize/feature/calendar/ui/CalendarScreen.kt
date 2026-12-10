@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.CalView
 import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.model.EventType
@@ -210,7 +212,7 @@ fun CalendarScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "DELETE CALENDAR ITEM",
+                    stringResource(R.string.calendar_delete_item),
                     style = appStyle(14.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                     color = palette.scheme.destructiveForeground,
                 )
@@ -243,13 +245,13 @@ private fun CalendarHeader(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Route map",
+                    stringResource(R.string.calendar_title),
                     style = appStyle(24.sp, FontWeight.ExtraBold, letterSpacing = (-0.5).sp, lineHeight = 28.sp),
                     color = palette.text,
                     maxLines = 1,
                 )
                 Text(
-                    "WEEK $week \u00B7 ${month.atDay(1).format(monthKicker).uppercase(Locale.US)}",
+                    stringResource(R.string.calendar_week_kicker, week, month.atDay(1).format(monthKicker).uppercase(Locale.US)),
                     style = appStyle(11.sp, FontWeight.Bold, letterSpacing = 1.sp),
                     color = palette.textMuted,
                     maxLines = 1,
@@ -271,7 +273,7 @@ private fun CalendarHeader(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "TODAY",
+                        stringResource(R.string.calendar_today),
                         style = appStyle(13.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                         color = palette.signalInk,
                     )
@@ -284,7 +286,7 @@ private fun CalendarHeader(
             SquareNav(onClick = onPrev) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = if (view == CalView.Month) "Previous month" else "Previous week",
+                    contentDescription = stringResource(if (view == CalView.Month) R.string.calendar_previous_month else R.string.calendar_previous_week),
                     tint = palette.text,
                 )
             }
@@ -306,7 +308,7 @@ private fun CalendarHeader(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = item.name.uppercase(Locale.US),
+                            text = stringResource(if (item == CalView.Month) R.string.calendar_view_month else R.string.calendar_view_week).uppercase(Locale.US),
                             style = appStyle(13.sp, FontWeight.Bold, letterSpacing = 1.sp),
                             color = if (selected) palette.onFilled else palette.text,
                         )
@@ -317,7 +319,7 @@ private fun CalendarHeader(
             SquareNav(onClick = onNext) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (view == CalView.Month) "Next month" else "Next week",
+                    contentDescription = stringResource(if (view == CalView.Month) R.string.calendar_next_month else R.string.calendar_next_week),
                     tint = palette.text,
                 )
             }
@@ -359,13 +361,13 @@ private fun SelectionBanner(
         Box(Modifier.size(12.dp).background(color))
         Spacer(Modifier.width(10.dp))
         Text(
-            text = if (action == FabAction.Delete) "Select a calendar item to delete" else "Select a calendar item to edit",
+            text = stringResource(if (action == FabAction.Delete) R.string.calendar_select_delete else R.string.calendar_select_edit),
             modifier = Modifier.weight(1f),
             style = appStyle(13.sp, FontWeight.Bold),
             color = palette.signalInk,
         )
         Text(
-            "CANCEL",
+            stringResource(R.string.common_cancel_upper),
             modifier = Modifier
                 .clickable(onClick = onCancel, role = Role.Button)
                 .minimumInteractiveComponentSize()
@@ -421,14 +423,15 @@ private fun WeekLine(
                 val dow = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US).uppercase(Locale.US)
                 val size = if (active) 36.dp else 30.dp
                 val ink = if (has || active) palette.text else palette.textMuted
+                val dayDescription = stringResource(R.string.calendar_day_description, dow, date.dayOfMonth) +
+                    (if (isToday) stringResource(R.string.calendar_day_today) else "") +
+                    (if (has) "" else stringResource(R.string.calendar_day_no_service))
                 Column(
                     Modifier
                         .weight(1f)
                         .selectable(selected = active, role = Role.Button) { onDate(date) }
                         .semantics {
-                            contentDescription = "$dow ${date.dayOfMonth}" +
-                                (if (isToday) ", today" else "") +
-                                (if (has) "" else ", no service")
+                            contentDescription = dayDescription
                         },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -458,7 +461,7 @@ private fun WeekLine(
                     }
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        if (isToday) "TODAY" else dow,
+                        if (isToday) stringResource(R.string.calendar_today) else dow,
                         style = appStyle(10.sp, FontWeight.Bold, letterSpacing = 1.sp, lineHeight = 11.sp),
                         color = if (active) palette.signal else ink,
                         maxLines = 1,
@@ -531,6 +534,10 @@ private fun DayCell(
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
+    val state = listOfNotNull(
+        stringResource(R.string.calendar_cell_today).takeIf { today },
+        stringResource(if (marked) R.string.calendar_cell_has_items else R.string.calendar_cell_empty),
+    ).joinToString(", ")
     Column(
         Modifier
             .size(44.dp)
@@ -538,10 +545,7 @@ private fun DayCell(
             .then(if (today && !active) Modifier.border(2.dp, palette.text) else Modifier)
             .selectable(selected = active, onClick = onClick, role = Role.Button)
             .semantics {
-                stateDescription = listOfNotNull(
-                    "today".takeIf { today },
-                    if (marked) "has items" else "nothing scheduled",
-                ).joinToString(", ")
+                stateDescription = state
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -637,7 +641,7 @@ private fun DayAgenda(
                     kind = stringResource(EventType.RegularSchedule.label),
                     category = block.category,
                     priority = null,
-                    whenLabel = "${formatBlockTime(block.start)} to ${formatBlockTime(block.end)}",
+                    whenLabel = stringResource(R.string.calendar_when_time_range, formatBlockTime(block.start), formatBlockTime(block.end)),
                     reminder = block.reminder.reminderLabel(),
                     sort = block.start,
                     selected = block.id == selectedBlockId && choosing,
@@ -697,14 +701,14 @@ private fun DayAgenda(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (date == today) "Today \u00B7 ${date.format(dayTitle)}" else date.format(dayTitle),
+                if (date == today) stringResource(R.string.calendar_day_title_today, date.format(dayTitle)) else date.format(dayTitle),
                 modifier = Modifier.weight(1f),
                 style = appStyle(18.sp, FontWeight.ExtraBold),
                 color = palette.text,
                 maxLines = 1,
             )
             Text(
-                if (cards.size == 1) "1 stop" else "${cards.size} stops",
+                pluralStringResource(R.plurals.calendar_stops, cards.size, cards.size),
                 style = appStyle(13.sp, FontWeight.SemiBold),
                 color = palette.textMuted,
             )
@@ -719,13 +723,13 @@ private fun DayAgenda(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    "Nothing scheduled",
+                    stringResource(R.string.calendar_empty_title),
                     style = appStyle(18.sp, FontWeight.ExtraBold),
                     color = palette.text,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "No service on this day.",
+                    stringResource(R.string.calendar_empty_body),
                     style = appStyle(14.sp, FontWeight.Medium, lineHeight = 20.sp),
                     color = palette.textMuted,
                     textAlign = TextAlign.Center,
@@ -740,7 +744,7 @@ private fun DayAgenda(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "ADD AN EVENT",
+                        stringResource(R.string.calendar_add_event),
                         style = appStyle(14.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                         color = palette.onFilled,
                     )
@@ -853,7 +857,7 @@ private fun RouteRow(card: AgendaCard, first: Boolean, last: Boolean, pending: F
             .alpha(if (dimmed) 0.6f else 1f),
     ) {
         RouteTrack(
-            time = if (card.sort < 24f) clock(card.sort) else "ANY",
+            time = if (card.sort < 24f) clock(card.sort) else stringResource(R.string.calendar_time_any),
             timeColor = palette.text,
             lineColor = color,
             ring = color,
@@ -915,7 +919,7 @@ private fun NowRow(hours: Float, color: Color, first: Boolean, last: Boolean) {
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             Text(
-                "YOU ARE HERE",
+                stringResource(R.string.calendar_you_are_here),
                 style = appStyle(12.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                 color = palette.signalInk,
             )
@@ -940,15 +944,19 @@ private fun taskWhenLabel(task: Task): String? {
         val end = formatInputDate(range.endDate)
         val startTime = formatInputTime(range.startTime)
         val endTime = formatInputTime(range.endTime)
-        return if (start == end) "$startTime to $endTime" else "$start, $startTime to $end, $endTime"
+        return if (start == end) {
+            stringResource(R.string.calendar_when_time_range, startTime, endTime)
+        } else {
+            stringResource(R.string.calendar_when_dates, start, startTime, end, endTime)
+        }
     }
     val time = task.time
     val end = task.eventEndTime
     val deadline = task.deadlineLabel()
     return when {
-        time != null && !end.isNullOrBlank() && deadline.isNotBlank() -> "$deadline, $time to $end"
-        time != null && !end.isNullOrBlank() -> "$time to $end"
-        time != null && deadline.isNotBlank() -> "$deadline, $time"
+        time != null && !end.isNullOrBlank() && deadline.isNotBlank() -> stringResource(R.string.calendar_when_date_time_range, deadline, time, end)
+        time != null && !end.isNullOrBlank() -> stringResource(R.string.calendar_when_time_range, time, end)
+        time != null && deadline.isNotBlank() -> stringResource(R.string.calendar_when_date_time, deadline, time)
         time != null -> time
         deadline.isNotBlank() -> deadline
         else -> null
