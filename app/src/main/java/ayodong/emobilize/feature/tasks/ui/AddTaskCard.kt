@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +66,7 @@ import ayodong.emobilize.core.model.Priority
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.ScheduleMode
 import ayodong.emobilize.core.ui.component.FormField
+import ayodong.emobilize.core.ui.component.errorInk
 import ayodong.emobilize.core.ui.form.DateField
 import ayodong.emobilize.core.ui.form.RangeRow
 import ayodong.emobilize.core.ui.form.TaskDraft
@@ -87,21 +91,16 @@ fun AddTaskCard(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val scrimSource = remember { MutableInteractionSource() }
-    val cardSource = remember { MutableInteractionSource() }
     var option by remember { mutableStateOf<AddOption?>(null) }
     var showErrors by remember { mutableStateOf(false) }
     val shape = RectangleShape
 
     fun confirm() {
         showErrors = true
-        val blocked = draft.titleError() != null || draft.descriptionError() != null || draft.minutesError() != null
-        val rangeBlocked = draft.includeSchedule &&
-            draft.scheduleMode == ScheduleMode.Range &&
-            !draft.rangeValid()
         when {
-            blocked -> if (rangeBlocked) option = AddOption.Schedule
-            rangeBlocked -> option = AddOption.Schedule
-            else -> onSubmit()
+            draft.canSubmitTask() -> onSubmit()
+            // The date or range error sits inside the Schedule options, so open them to show it.
+            draft.includeSchedule && !scheduleChosen(draft) -> option = AddOption.Schedule
         }
     }
 
@@ -124,7 +123,8 @@ fun AddTaskCard(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clickable(interactionSource = cardSource, indication = null) {},
+                // Swallows taps so they don't reach the scrim, without a semantics node over the form.
+                .pointerInput(Unit) { detectTapGestures() },
         ) {
             Column(
                 Modifier
@@ -150,7 +150,7 @@ fun AddTaskCard(
                     value = draft.description,
                     onValueChange = { draft.description = it },
                     label = "Description",
-                    error = if (showErrors) draft.descriptionError() else null,
+                    error = null,
                     keyboardType = KeyboardType.Text,
                     singleLine = false,
                     minLines = 3,
@@ -169,7 +169,7 @@ fun AddTaskCard(
                 when (option) {
                     AddOption.Category -> CategoryOptions(draft, categories)
                     AddOption.Priority -> PriorityOptions(draft)
-                    AddOption.Schedule -> ScheduleOptions(draft)
+                    AddOption.Schedule -> ScheduleOptions(draft, showErrors)
                     AddOption.Reminder -> ReminderOptions(draft)
                     null -> Unit
                 }
@@ -259,7 +259,7 @@ private fun OptionButton(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
+internal fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
     val palette = LocalPalette.current
     FlowRow(
         modifier = Modifier.padding(bottom = 8.dp),
@@ -272,9 +272,10 @@ private fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
             Text(
                 text = category.name.uppercase(),
                 modifier = Modifier
+                    .selectable(selected, role = Role.RadioButton) { draft.category = if (selected) null else category }
+                    .minimumInteractiveComponentSize()
                     .clip(RectangleShape)
                     .background(if (selected) color else color.at(0x18))
-                    .clickable { draft.category = if (selected) null else category }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 style = appStyle(11.sp, FontWeight.ExtraBold, letterSpacing = 1.sp),
                 color = if (selected) palette.onDark else color,
@@ -284,7 +285,7 @@ private fun CategoryOptions(draft: TaskDraft, categories: List<Category>) {
 }
 
 @Composable
-private fun PriorityOptions(draft: TaskDraft) {
+internal fun PriorityOptions(draft: TaskDraft) {
     val palette = LocalPalette.current
     Row(
         modifier = Modifier.padding(bottom = 8.dp),
@@ -296,9 +297,10 @@ private fun PriorityOptions(draft: TaskDraft) {
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .selectable(selected, role = Role.RadioButton) { draft.priority = if (selected) null else level }
+                    .minimumInteractiveComponentSize()
                     .clip(RectangleShape)
                     .background(if (selected) color else color.at(0x18))
-                    .clickable { draft.priority = if (selected) null else level }
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -313,7 +315,7 @@ private fun PriorityOptions(draft: TaskDraft) {
 }
 
 @Composable
-private fun ScheduleOptions(draft: TaskDraft) {
+internal fun ScheduleOptions(draft: TaskDraft, showErrors: Boolean) {
     val palette = LocalPalette.current
     Column(Modifier.padding(bottom = 8.dp)) {
         Row(
@@ -357,7 +359,12 @@ private fun ScheduleOptions(draft: TaskDraft) {
                 modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                DateField(value = draft.date, onValue = { draft.date = it }, modifier = Modifier.weight(3f))
+                DateField(
+                    value = draft.date,
+                    onValue = { draft.date = it },
+                    valid = !showErrors || draft.date.isNotBlank(),
+                    modifier = Modifier.weight(3f),
+                )
                 TimeField(
                     value = draft.time,
                     onValue = { draft.time = it },
@@ -366,11 +373,19 @@ private fun ScheduleOptions(draft: TaskDraft) {
                 )
             }
             Text(
-                "Date and time are optional",
+                "Time is optional",
                 modifier = Modifier.padding(top = 5.dp),
                 style = appStyle(11.sp),
                 color = palette.textMuted,
             )
+            if (showErrors && draft.date.isBlank()) {
+                Text(
+                    "Choose a date",
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = appStyle(12.sp, FontWeight.Medium),
+                    color = errorInk(palette),
+                )
+            }
         } else if (draft.includeSchedule) {
             RangeRow("FROM", draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
                 draft.startDate = date
@@ -422,7 +437,7 @@ private fun PriorityMark(color: Color) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReminderOptions(draft: TaskDraft) {
+internal fun ReminderOptions(draft: TaskDraft) {
     val palette = LocalPalette.current
     FlowRow(
         modifier = Modifier.padding(bottom = 8.dp),
@@ -440,10 +455,11 @@ private fun ReminderOptions(draft: TaskDraft) {
             }
             Box(
                 modifier = Modifier
+                    .selectable(selected, role = Role.RadioButton) { draft.reminder = option }
+                    .minimumInteractiveComponentSize()
                     .clip(RectangleShape)
                     .then(borderModifier)
                     .background(bg)
-                    .clickable { draft.reminder = option }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

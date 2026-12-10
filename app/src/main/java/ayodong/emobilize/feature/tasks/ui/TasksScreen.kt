@@ -1,5 +1,6 @@
 package ayodong.emobilize.feature.tasks.ui
 
+import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -41,6 +42,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +62,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -90,12 +95,14 @@ import ayodong.emobilize.core.ui.theme.menuColor
 import ayodong.emobilize.core.ui.theme.monoStyle
 import ayodong.emobilize.feature.tasks.domain.BoardFilter
 import ayodong.emobilize.feature.tasks.domain.departureDate
+import ayodong.emobilize.feature.tasks.domain.departureOf
 import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlinx.coroutines.delay
 
 private val filters = listOf(
@@ -149,35 +156,40 @@ fun TasksScreen(
 ) {
     val palette = LocalPalette.current
     val haptics = LocalHapticFeedback.current
-    val visible = state.visibleTasks()
+    val now by rememberMinuteClock()
+    val today = now.toLocalDate()
+    val visible = remember(state.tasks, state.filter, today) { state.visibleTasks(today) }
     val doneIds = state.doneIds
     val progressIds = state.progressIds
     val doneCount = visible.count { it.id in doneIds }
-    val now by rememberMinuteClock()
     val nowHours = now.hour + now.minute / 60f
     // Board order stays as before: to-do, then in progress, then done, each by deadline.
-    val rows = listOf(TaskStatus.Todo, TaskStatus.Progress, TaskStatus.Done).flatMap { status ->
-        val group = visible.filter { task ->
-            when (status) {
-                TaskStatus.Done -> task.id in doneIds
-                TaskStatus.Progress -> task.id !in doneIds && task.id in progressIds
-                TaskStatus.Todo -> task.id !in doneIds && task.id !in progressIds
+    val rows = remember(visible, doneIds, progressIds, state.showCompletedTasks, today) {
+        listOf(TaskStatus.Todo, TaskStatus.Progress, TaskStatus.Done).flatMap { status ->
+            val group = visible.filter { task ->
+                when (status) {
+                    TaskStatus.Done -> task.id in doneIds
+                    TaskStatus.Progress -> task.id !in doneIds && task.id in progressIds
+                    TaskStatus.Todo -> task.id !in doneIds && task.id !in progressIds
+                }
+            }
+            when {
+                status == TaskStatus.Done && !state.showCompletedTasks -> emptyList()
+                status == TaskStatus.Done -> group
+                else -> group.sortedBy { deadlineRank(departureOf(it), today) }
             }
         }
-        when {
-            status == TaskStatus.Done && !state.showCompletedTasks -> emptyList()
-            status == TaskStatus.Done -> group
-            else -> group.sortedBy { deadlineRank(it) }
-        }
     }
-    // Upcoming splits the board by departure day; the other tabs are one run of rows.
-    val today = LocalDate.now()
-    val sections: List<Pair<String?, List<Task>>> = if (state.filter == BoardFilter.Upcoming) {
-        rows.groupBy { departureDate(it, today) }
-            .toSortedMap(compareBy { it ?: "9999" })
-            .map { (date, tasks) -> dayLabel(date, today) to tasks }
-    } else {
-        listOf(null to rows)
+    // Upcoming splits the board by departure day (ISO date, null for no divider); the other tabs
+    // are one run of rows.
+    val sections: List<Pair<String?, List<Task>>> = remember(rows, state.filter, today) {
+        if (state.filter == BoardFilter.Upcoming) {
+            rows.groupBy { departureDate(it, today) }
+                .toSortedMap(compareBy { it ?: "9999" })
+                .toList()
+        } else {
+            listOf(null to rows)
+        }
     }
     val next = state.todayTasks(today)
         .filter { it.id !in doneIds }
@@ -229,7 +241,7 @@ fun TasksScreen(
                     autoSize = fitTo(11.sp),
                 )
                 Text(
-                    text = LocalDate.now().format(dividerDate).uppercase(Locale.US),
+                    text = today.format(dividerDate).uppercase(Locale.US),
                     style = appStyle(11.sp, FontWeight.Bold, letterSpacing = 1.sp),
                     color = palette.textMuted,
                     maxLines = 1,
@@ -297,38 +309,47 @@ fun TasksScreen(
                             onAddTask = onAddTask,
                         )
                     } else LazyColumn(Modifier.fillMaxSize()) {
-                        sections.forEach { (label, sectionRows) ->
-                        if (label != null) {
-                            item(key = "day-$label") { Box(Modifier.animateItem()) { DayDivider(label) } }
+                        sections.forEach { (date, sectionRows) ->
+                        if (date != null) {
+                            // The label has no year, so two dates a year apart would share it.
+                            item(key = "day-$date") { Box(Modifier.animateItem()) { DayDivider(dayLabel(date, today)) } }
                         }
                         items(sectionRows, key = { it.id }) { task ->
                             val isDone = task.id in doneIds
+                            val complete = {
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onCompleteTask(task.id)
+                            }
+                            val delete = {
+                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onDeleteTask(task.id)
+                            }
+                            // The swipes, for users who can't swipe (TalkBack actions menu).
+                            val swipeActions = if (pending != null) emptyList() else listOfNotNull(
+                                CustomAccessibilityAction("Mark done") { complete(); true }.takeIf { !isDone },
+                                CustomAccessibilityAction("Delete") { delete(); true },
+                            )
                             Box(Modifier.animateItem()) {
                                 cardContainer(task.id) {
                                     SwipeableTaskCard(
                                         task = task,
                                         isDone = isDone,
                                         enabled = pending == null,
-                                        onComplete = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            onCompleteTask(task.id)
-                                        },
-                                        onDelete = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            onDeleteTask(task.id)
-                                        },
+                                        onComplete = complete,
+                                        onDelete = delete,
                                     ) {
                                         BoardRow(
                                             task = task,
                                             status = when {
                                                 isDone -> BoardStatus.Departed
                                                 task.id in progressIds -> BoardStatus.Boarding
-                                                isOverdue(task, nowHours) -> BoardStatus.Delayed
+                                                isOverdue(departureOf(task), nowHours) -> BoardStatus.Delayed
                                                 startHours(task) != null -> BoardStatus.OnTime
                                                 else -> BoardStatus.AnyTime
                                             },
                                             isSelected = selectedTaskId == task.id,
                                             pending = pending,
+                                            swipeActions = swipeActions,
                                             onClick = {
                                                 if (pending == null) onOpenTask(task.id)
                                                 else onSelectTask(task.id)
@@ -340,13 +361,14 @@ fun TasksScreen(
                         }
                         }
                     }
-                    SnackbarHost(
-                        hostState = snackbarHost,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    ) { data -> UndoSnackbar(data) }
                 }
                 NextStrip(next = next?.first, nowHours = nowHours, doneCount = doneCount, total = visible.size)
             }
+            // Outside the board/LastService switch: a swipe that finishes the day still gets its Undo.
+            SnackbarHost(
+                hostState = snackbarHost,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) { data -> UndoSnackbar(data) }
         }
 
         val selected = selectedTaskId
@@ -397,16 +419,6 @@ fun TasksScreen(
                 )
             }
         }
-    }
-}
-
-// Current time, refreshed on each minute boundary so the big clock and the DELAYED states stay true.
-@Composable
-private fun rememberMinuteClock(): State<LocalTime> = produceState(LocalTime.now().withSecond(0).withNano(0)) {
-    while (true) {
-        val current = LocalTime.now()
-        delay(((60 - current.second) * 1000L - current.nano / 1_000_000L).coerceAtLeast(1L))
-        value = LocalTime.now().withSecond(0).withNano(0)
     }
 }
 
@@ -475,6 +487,7 @@ private fun BoardRow(
     status: BoardStatus,
     isSelected: Boolean,
     pending: FabAction?,
+    swipeActions: List<CustomAccessibilityAction>,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -498,7 +511,8 @@ private fun BoardRow(
             .alpha(if (pending != null && !isSelected) 0.6f else 1f)
             .background(rowBg)
             .then(if (menu != null) Modifier.border(2.dp, menu) else Modifier)
-            .clickable(onClick = onClick, role = Role.Button),
+            .clickable(onClick = onClick, role = Role.Button)
+            .semantics { customActions = swipeActions },
     ) {
         Row(
             Modifier
@@ -558,7 +572,7 @@ private fun StatusLabel(status: BoardStatus, color: Color, modifier: Modifier = 
     )
 }
 
-// The category drawn as a round line badge with its initial; tasks without one ride the grey line.
+// The category drawn as a round line badge with its line code; tasks without one ride the grey line.
 @Composable
 private fun LineDot(task: Task) {
     val palette = LocalPalette.current
@@ -573,9 +587,10 @@ private fun LineDot(task: Task) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = category?.name?.firstOrNull()?.uppercase() ?: "X",
+            text = category?.code ?: "X",
             style = appStyle(12.sp, FontWeight.ExtraBold),
             color = Color.White,
+            maxLines = 1,
         )
     }
 }
@@ -585,7 +600,7 @@ private fun NextStrip(next: Task?, nowHours: Float, doneCount: Int, total: Int) 
     val palette = LocalPalette.current
     val text = if (next != null) {
         val wait = ((startHours(next) ?: nowHours) - nowHours).coerceAtLeast(0f)
-        val line = next.category?.name?.firstOrNull()?.uppercase()
+        val line = next.category?.code
         listOfNotNull("Next: ${next.name}", line, formatWait(wait)).joinToString(" \u00B7 ")
     } else {
         "$doneCount of $total departed"
@@ -769,17 +784,19 @@ private fun SwipeableTaskCard(
         armed = nowArmed
         drag = next
     }
+    // Read only inside layout and draw lambdas, so a drag recomposes only when its direction flips.
+    fun offsetNow() = if (settling) settle.value else drag
+    val direction by remember(task.id) { derivedStateOf { sign(offsetNow()) } }
     Box(Modifier.fillMaxWidth()) {
-        val value = if (settling) settle.value else drag
-        if (value != 0f) {
-            val toDone = value > 0f
+        if (direction != 0f) {
+            val toDone = direction > 0f
             val color = if (toDone) palette.boardBoarding else palette.boardDelayed
             Row(
                 Modifier
                     .matchParentSize()
                     .background(color)
                     .padding(horizontal = 20.dp)
-                    .alpha((abs(value) / threshold).coerceIn(0.3f, 1f)),
+                    .graphicsLayer { alpha = (abs(offsetNow()) / threshold).coerceIn(0.3f, 1f) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (toDone) Arrangement.Start else Arrangement.End,
             ) {
@@ -792,7 +809,7 @@ private fun SwipeableTaskCard(
         }
         Box(
             Modifier
-                .offset { IntOffset(value.roundToInt(), 0) }
+                .offset { IntOffset(offsetNow().roundToInt(), 0) }
                 .draggable(
                     state = dragState,
                     orientation = Orientation.Horizontal,
@@ -882,12 +899,12 @@ private fun startHours(task: Task): Float? {
 
 private fun clock(hours: Float): String {
     val total = (hours * 60f).roundToInt()
-    return "%02d:%02d".format(total / 60, total % 60)
+    return "%02d:%02d".format(Locale.ROOT, total / 60, total % 60)
 }
 
 private fun boardTime(task: Task): String? = startHours(task)?.let(::clock)
 
-private fun formatWait(hours: Float): String {
+internal fun formatWait(hours: Float): String {
     val minutes = (hours * 60f).roundToInt()
     return when {
         minutes < 60 -> "$minutes min"

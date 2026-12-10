@@ -235,8 +235,7 @@ private fun ScreenPreview(
                     appSettings = appSettings,
                     categories = categories,
                     onSave = { settings, categories ->
-                        data.saveSettings(settings, categories)
-                        settingsOpen = false
+                        data.saveSettings(settings, categories).also { settingsOpen = false }
                     },
                     onClose = { settingsOpen = false },
                 )
