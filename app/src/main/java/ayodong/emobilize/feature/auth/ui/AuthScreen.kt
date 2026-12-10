@@ -22,12 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.ui.component.FormField
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
@@ -66,13 +68,13 @@ fun AuthScreen(
                 .padding(top = 72.dp, bottom = 32.dp),
         ) {
             Text(
-                "Emobilize",
+                stringResource(R.string.app_name),
                 style = appStyle(30.sp, FontWeight.Bold, lineHeight = 36.sp),
                 color = palette.text,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                if (state.page == AuthPage.Login) "Log in to continue" else "Create an account",
+                stringResource(if (state.page == AuthPage.Login) R.string.auth_subtitle_login else R.string.auth_subtitle_register),
                 style = appStyle(15.sp, FontWeight.Medium),
                 color = palette.textMuted,
             )
@@ -81,8 +83,8 @@ fun AuthScreen(
                 FormField(
                     value = state.name,
                     onValueChange = onNameChange,
-                    label = "Name",
-                    error = state.nameError,
+                    label = stringResource(R.string.auth_name),
+                    error = state.nameError?.let { stringResource(it.res) },
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Next,
                 )
@@ -91,8 +93,8 @@ fun AuthScreen(
             FormField(
                 value = state.email,
                 onValueChange = onEmailChange,
-                label = "Email",
-                error = state.emailError,
+                label = stringResource(R.string.auth_email),
+                error = state.emailError?.let { stringResource(it.res) },
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next,
             )
@@ -100,8 +102,8 @@ fun AuthScreen(
             FormField(
                 value = state.password,
                 onValueChange = onPasswordChange,
-                label = "Password",
-                error = state.passwordError,
+                label = stringResource(R.string.auth_password),
+                error = state.passwordError?.let { stringResource(it.res) },
                 keyboardType = KeyboardType.Password,
                 imeAction = if (state.page == AuthPage.Register) ImeAction.Next else ImeAction.Done,
                 hidden = true,
@@ -111,15 +113,15 @@ fun AuthScreen(
                 FormField(
                     value = state.confirm,
                     onValueChange = onConfirmChange,
-                    label = "Confirm password",
-                    error = state.confirmError,
+                    label = stringResource(R.string.auth_confirm_password),
+                    error = state.confirmError?.let { stringResource(it.res) },
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                     hidden = true,
                 )
             }
             Spacer(Modifier.height(16.dp))
-            val submitLabel = if (state.page == AuthPage.Login) "Log in" else "Create account"
+            val submitLabel = stringResource(if (state.page == AuthPage.Login) R.string.auth_log_in else R.string.auth_create_account)
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -146,7 +148,7 @@ fun AuthScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "Skip",
+                    stringResource(R.string.auth_skip),
                     style = appStyle(14.sp, FontWeight.Bold),
                     color = palette.scheme.secondaryForeground,
                 )
@@ -154,14 +156,14 @@ fun AuthScreen(
             Spacer(Modifier.height(18.dp))
             if (state.page == AuthPage.Login) {
                 SwitchLine(
-                    prompt = "Need an account?",
-                    action = "Register",
+                    prompt = stringResource(R.string.auth_need_account),
+                    action = stringResource(R.string.auth_register),
                     onClick = onShowRegister,
                 )
             } else {
                 SwitchLine(
-                    prompt = "Already have an account?",
-                    action = "Log in",
+                    prompt = stringResource(R.string.auth_have_account),
+                    action = stringResource(R.string.auth_log_in),
                     onClick = onShowLogin,
                 )
             }

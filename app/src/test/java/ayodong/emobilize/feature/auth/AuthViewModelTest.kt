@@ -3,6 +3,7 @@ package ayodong.emobilize.feature.auth
 import ayodong.emobilize.feature.auth.data.FakeAuthRepository
 import ayodong.emobilize.feature.auth.domain.LoginUseCase
 import ayodong.emobilize.feature.auth.domain.RegisterAccountUseCase
+import ayodong.emobilize.feature.auth.ui.AuthMessage
 import ayodong.emobilize.feature.auth.ui.AuthViewModel
 import ayodong.emobilize.testing.MainDispatcherRule
 import kotlinx.coroutines.runBlocking
@@ -39,7 +40,7 @@ class AuthViewModelTest {
         viewModel.submit()
 
         assertFalse(viewModel.uiState.value.signedIn)
-        assertEquals("Email or password is incorrect", viewModel.uiState.value.passwordError)
+        assertEquals(AuthMessage.WrongCredentials, viewModel.uiState.value.passwordError)
     }
 
     @Test

@@ -1,3 +1,28 @@
 <resources>
     <string name="app_name">Emobilize</string>
+
+    <!-- Auth -->
+    <string name="auth_subtitle_login">Log in to continue</string>
+    <string name="auth_subtitle_register">Create an account</string>
+    <string name="auth_name">Name</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_confirm_password">Confirm password</string>
+    <string name="auth_log_in">Log in</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_skip">Skip</string>
+    <string name="auth_need_account">Need an account?</string>
+    <string name="auth_register">Register</string>
+    <string name="auth_have_account">Already have an account?</string>
+    <string name="auth_error_enter_name">Enter your name</string>
+    <string name="auth_error_enter_email">Enter your email</string>
+    <string name="auth_error_invalid_email">Enter a valid email</string>
+    <string name="auth_error_enter_password">Enter your password</string>
+    <string name="auth_error_short_password">Use at least 6 characters</string>
+    <string name="auth_error_confirm_password">Confirm your password</string>
+    <string name="auth_error_password_mismatch">Passwords do not match</string>
+    <string name="auth_error_email_taken">That email is already registered</string>
+    <string name="auth_error_wrong_credentials">Email or password is incorrect</string>
+    <string name="auth_error_confirm_email">Open the link we emailed you, then log in</string>
+    <string name="auth_error_offline">Can\'t reach the server. Check your connection, or tap Skip</string>
 </resources>
