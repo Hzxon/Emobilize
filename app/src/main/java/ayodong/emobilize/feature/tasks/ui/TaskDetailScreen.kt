@@ -118,7 +118,7 @@ fun TaskDetailScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "TKT ${taskId.toString().padStart(4, '0')} · ${now.format(ticketDate).uppercase(Locale.US)}",
+                    "TKT ${ticketNumber(taskId)} · ${now.format(ticketDate).uppercase(Locale.US)}",
                     style = monoStyle(12.sp, FontWeight.Medium),
                     color = palette.boardMuted,
                 )
@@ -384,6 +384,9 @@ private fun TicketButton(label: String, container: Color, content: Color, onClic
     }
 }
 
+// Ids are epoch milliseconds; the last six digits repeat only every ~17 minutes of creation time.
+internal fun ticketNumber(id: Long): String = (id % 1_000_000).toString().padStart(4, '0')
+
 private fun clock(hours: Float): String {
     val total = (hours * 60f).roundToInt()
     return "%02d:%02d".format(Locale.ROOT, total / 60, total % 60)
@@ -412,9 +415,5 @@ private fun trip(task: Task): String? {
         task.estimateMinutes != null -> task.estimateMinutes
         else -> return null
     }
-    return when {
-        minutes < 60 -> "$minutes min"
-        minutes % 60 == 0 -> "${minutes / 60} h"
-        else -> "${minutes / 60} h ${minutes % 60}"
-    }
+    return formatWait(minutes / 60f)
 }

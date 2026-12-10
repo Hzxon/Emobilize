@@ -903,7 +903,7 @@ private fun clock(hours: Float): String {
 
 private fun boardTime(task: Task): String? = startHours(task)?.let(::clock)
 
-private fun formatWait(hours: Float): String {
+internal fun formatWait(hours: Float): String {
     val minutes = (hours * 60f).roundToInt()
     return when {
         minutes < 60 -> "$minutes min"
