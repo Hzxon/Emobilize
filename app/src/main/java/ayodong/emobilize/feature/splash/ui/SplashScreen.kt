@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import ayodong.emobilize.R
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
-import kotlinx.coroutines.delay
 
 private val WordOnLight = Color(0xFF262626)
 private val WordOnDark = Color(0xFFE8E8E8)
@@ -47,7 +46,6 @@ fun SplashScreen(
     }
     if (!inspection) {
         LaunchedEffect(Unit) {
-            delay(1100)
             finish()
         }
     }
