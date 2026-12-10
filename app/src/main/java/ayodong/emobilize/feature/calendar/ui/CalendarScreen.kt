@@ -66,6 +66,7 @@ import ayodong.emobilize.core.model.monthCells
 import ayodong.emobilize.core.model.parseDisplayTime
 import ayodong.emobilize.core.model.taskOccursOn
 import ayodong.emobilize.core.model.weekOf
+import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import ayodong.emobilize.core.ui.dock.FabAction
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
@@ -75,7 +76,6 @@ import ayodong.emobilize.core.ui.theme.menuColor
 import ayodong.emobilize.core.ui.theme.monoStyle
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -104,7 +104,8 @@ fun CalendarScreen(
     headerActions: @Composable () -> Unit = {},
 ) {
     val palette = LocalPalette.current
-    val today = LocalDate.now()
+    val now by rememberMinuteClock()
+    val today = now.toLocalDate()
     var activeIso by rememberSaveable { mutableStateOf(today.toString()) }
     var monthIso by rememberSaveable { mutableStateOf(today.withDayOfMonth(1).toString()) }
     var viewName by rememberSaveable(defaultView) { mutableStateOf(defaultView.name) }
@@ -172,6 +173,7 @@ fun CalendarScreen(
                     tasks = tasks,
                     blocks = blocks[activeDate].orEmpty(),
                     today = today,
+                    nowHours = now.hour + now.minute / 60f,
                     pending = pending,
                     selectedTaskId = selectedTaskId,
                     selectedBlockId = selectedBlockId,
@@ -575,6 +577,7 @@ private fun DayAgenda(
     tasks: List<Task>,
     blocks: List<TimeBlock>,
     today: LocalDate,
+    nowHours: Float,
     pending: FabAction?,
     selectedTaskId: Long?,
     selectedBlockId: Long?,
@@ -628,8 +631,6 @@ private fun DayAgenda(
             )
         }
     }.sortedBy { it.sort }
-    val now = LocalTime.now()
-    val nowHours = now.hour + now.minute / 60f
     val stops: List<RouteStop> = buildList {
         val markNow = date == today && cards.isNotEmpty()
         var placed = false

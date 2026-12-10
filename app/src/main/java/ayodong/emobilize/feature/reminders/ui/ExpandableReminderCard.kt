@@ -28,7 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,10 +55,10 @@ fun ExpandableReminderCard(
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
     isOverdue: Boolean = false,
-    dueLabel: String? = null,
+    dueLabel: String,
 ) {
     val palette = LocalPalette.current
-    var expanded by remember { mutableStateOf(initiallyExpanded) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
 
     val rotationAngle by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -66,11 +66,6 @@ fun ExpandableReminderCard(
     )
 
     val statusColor = if (isOverdue) palette.prioHigh else palette.prioMedium
-    val displayText = dueLabel ?: if (isOverdue) {
-        "Deadline passed • ${task.time ?: task.deadline}"
-    } else {
-        "Due in 30 mins • ${task.time ?: "Scheduled time"}"
-    }
 
     Card(
         shape = RoundedCornerShape(AppMetrics.cardRadius),
@@ -144,7 +139,7 @@ fun ExpandableReminderCard(
                         }
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = displayText,
+                            text = dueLabel,
                             style = appStyle(12.sp, FontWeight.Medium),
                             color = statusColor,
                             lineHeight = 14.sp,
