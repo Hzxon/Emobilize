@@ -36,10 +36,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.isOverdue
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.EmobilizeLogo
@@ -94,7 +96,7 @@ fun ExpandableReminderCard(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        text = "Emobilize",
+                        text = stringResource(R.string.app_name),
                         style = appStyle(11.sp, FontWeight.Medium),
                         color = palette.textMuted.copy(alpha = 0.75f),
                         lineHeight = 14.sp,
@@ -152,7 +154,7 @@ fun ExpandableReminderCard(
                 // 3. Ikon Chevron
                 if (onMarkDone != null) Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    contentDescription = stringResource(if (expanded) R.string.reminders_collapse else R.string.reminders_expand),
                     tint = palette.textMuted,
                     modifier = Modifier
                         .size(22.dp)
@@ -183,7 +185,7 @@ fun ExpandableReminderCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Mark as done",
+                            text = stringResource(R.string.reminders_mark_done),
                             style = appStyle(13.sp, FontWeight.SemiBold),
                             color = palette.text,
                         )
@@ -205,7 +207,7 @@ fun ExpandableReminderCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Reschedule",
+                            text = stringResource(R.string.reminders_reschedule),
                             style = appStyle(13.sp, FontWeight.Medium),
                             color = palette.textMuted,
                         )

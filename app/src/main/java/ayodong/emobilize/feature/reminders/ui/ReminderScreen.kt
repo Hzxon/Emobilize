@@ -90,10 +90,10 @@ fun ReminderScreen(
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = palette.text)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = palette.text)
             }
             Text(
-                "Reminders",
+                stringResource(R.string.header_reminders),
                 modifier = Modifier.padding(start = 8.dp),
                 style = appStyle(24.sp, FontWeight.SemiBold, lineHeight = 32.sp),
                 color = palette.text,
@@ -102,13 +102,13 @@ fun ReminderScreen(
         if (notificationsEnabled && systemBlocked) {
             // Android drops our notifications, so the reminders below would never fire.
             Text(
-                "Android blocks notifications for Emobilize, so these reminders will not ring.",
+                stringResource(R.string.reminders_blocked),
                 modifier = Modifier.padding(top = 28.dp),
                 style = appStyle(15.sp, FontWeight.Medium),
                 color = palette.danger,
             )
             Text(
-                "ALLOW IN SETTINGS",
+                stringResource(R.string.reminders_allow_in_settings),
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .border(2.dp, palette.text)
@@ -120,14 +120,14 @@ fun ReminderScreen(
         }
         if (!notificationsEnabled) {
             Text(
-                "Notifications are off. Turn them on to preview reminders.",
+                stringResource(R.string.reminders_off),
                 modifier = Modifier.padding(top = 28.dp),
                 style = appStyle(15.sp, FontWeight.Medium),
                 color = palette.textMuted,
             )
         } else if (reminders.isEmpty()) {
             Text(
-                "No reminders right now.",
+                stringResource(R.string.reminders_empty),
                 modifier = Modifier.padding(top = 28.dp),
                 style = appStyle(15.sp, FontWeight.Medium),
                 color = palette.textMuted,

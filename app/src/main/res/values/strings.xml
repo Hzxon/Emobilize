@@ -272,4 +272,15 @@
     <string name="calendar_form_start">Start</string>
     <string name="calendar_form_end">End</string>
     <string name="calendar_form_block_time_error">End time must be after start time. Overnight blocks are not supported; end it by midnight.</string>
+
+    <!-- Reminders -->
+    <string name="reminders_collapse">Collapse</string>
+    <string name="reminders_expand">Expand</string>
+    <string name="reminders_mark_done">Mark as done</string>
+    <string name="reminders_reschedule">Reschedule</string>
+    <string name="common_back">Back</string>
+    <string name="reminders_blocked">Android blocks notifications for Emobilize, so these reminders will not ring.</string>
+    <string name="reminders_allow_in_settings">ALLOW IN SETTINGS</string>
+    <string name="reminders_off">Notifications are off. Turn them on to preview reminders.</string>
+    <string name="reminders_empty">No reminders right now.</string>
 </resources>
