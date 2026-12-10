@@ -1,6 +1,6 @@
 EMOBILIZE - Mobile Task & Schedule Management
 IF570L Lab Mobile Application Programming - Ujian Tengah Semester
-(Laporan UTS. Arsitektur versi UAS ada di ARCHITECTURE.md.)
+(Laporan UTS, diperbarui mengikuti kode saat ini. Rincian arsitektur dan sinkronisasi ada di ARCHITECTURE.md.)
 
 
 a. DESKRIPSI SINGKAT APLIKASI
@@ -8,9 +8,10 @@ a. DESKRIPSI SINGKAT APLIKASI
 Emobilize adalah aplikasi Android untuk mengelola tugas harian dan
 menyusun jadwal di kalender. Aplikasi ini dibangun dengan Kotlin dan
 Jetpack Compose, dan memakai arsitektur berlapis: Presentation (UI),
-Domain, dan Data/DI. Tidak ada backend atau database; tugas dan blok
-jadwal disimpan di memori dan diisi data contoh, sedangkan pengaturan
-aplikasi disimpan di SharedPreferences.
+Domain, dan Data/DI. Tugas, blok jadwal, dan kategori disimpan di
+database Room di ponsel (sumber kebenaran, jalan tanpa internet) dan
+disinkronkan otomatis ke Supabase (login email lewat Supabase Auth).
+Pengaturan aplikasi disimpan di SharedPreferences.
 
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        PRESENTATION / UI LAYER                         │
@@ -31,18 +32,22 @@ aplikasi disimpan di SharedPreferences.
 ┌───────────────────────────────────┴────────────────────────────────────┐
 │                           DATA & DI LAYER                              │
 │  AppContainer (Composition Root)                                       │
-│  InMemoryTaskRepository • InMemoryScheduleRepository • SampleData      │
+│  Room*Repository (Room) • SyncManager • RemoteDataSource (Supabase)    │
+│  ReminderScheduler (AlarmManager)                                      │
 │  PreferencesAppSettingsRepository (SharedPreferences)                  │
 └────────────────────────────────────────────────────────────────────────┘
 
 Fitur utama:
 1. Menu radial (RadialMenu, RadialDock)
-   - Tombol + membuka kipas aksi melingkar dengan animasi pegas.
-   - Empat aksi cepat: Add, Update, Edit, dan Delete.
+   - Tombol persegi di tengah bawah: ketukan singkat pindah tab
+     (Tasks/Calendar), tahan atau seret membuka kipas aksi melingkar
+     dengan animasi pegas.
+   - Empat aksi cepat: Add, Update, Edit, dan Delete (Update
+     disembunyikan di tab Calendar).
 
 2. Daftar dan detail tugas (TasksScreen, TaskDetailScreen)
    - Tugas dikelompokkan menjadi To-do, In Progress, dan Done.
-   - Filter cepat: All, Today, Tomorrow, Later.
+   - Filter: Today, Upcoming, No date. Tiap tugas masuk tepat satu tab.
    - Prioritas High, Medium, Low, serta jadwal berupa deadline atau
      rentang waktu.
    - Layar detail dibuka dengan mengirim ID tugas lewat navigasi, dan
@@ -55,9 +60,9 @@ Fitur utama:
    - Agenda harian sinkron dengan deadline tugas dan blok waktu. Event
      diedit lewat form kalender.
 
-4. Push Notification UI (ReminderScreen, ExpandableReminderCard)
-   - Ikon lonceng di header membuka layar "Push Notification UI".
-   - Kartu notifikasi bisa dibuka-tutup dan berisi logo, nama tugas, dan
+4. Pengingat (ReminderScreen, ExpandableReminderCard, ReminderScheduler)
+   - Ikon lonceng di header membuka layar "Reminders".
+   - Kartu pengingat bisa dibuka-tutup dan berisi logo, nama tugas, dan
      label jatuh tempo. Tugas yang sudah selesai disembunyikan.
    - Kuning: pengingat masih berjalan. Merah: batas waktu terlewat.
    - Aksi di kartu: "Mark as done" mengubah status menjadi Done,
@@ -65,12 +70,17 @@ Fitur utama:
    - Sakelar Push notifications ada di Settings, bagian NOTIFICATIONS.
      Saat mati, layar pengingat menampilkan pesan bahwa notifikasi
      sedang nonaktif.
-   - Ini mockup UI saja: tidak ada notifikasi sistem, alarm, izin,
-     atau backend.
+   - Notifikasi sistem sungguhan: ReminderScheduler memasang alarm
+     AlarmManager (exact) untuk tiap tugas dan blok yang punya
+     pengingat, dan ReminderReceiver memasang ulang alarm setelah
+     reboot. Izin POST_NOTIFICATIONS diminta; bila ditolak, layar
+     pengingat memberi peringatan dan tombol ke pengaturan Android.
 
 5. Form, keyboard, dan validasi
-   - Login/Register memakai keyboard email dan password, dengan cek
-     format email dan field wajib.
+   - Login/Register (Supabase Auth, email dan password) memakai
+     keyboard email dan password, dengan cek format email, field wajib,
+     dan password minimal 6 karakter. Tombol Skip memakai aplikasi
+     sebagai tamu (data hanya di ponsel).
    - Form tugas: judul dan deskripsi wajib diisi; field "Estimate
      (minutes)" memakai keyboard angka, hanya menerima bilangan bulat
      1-1440, dan boleh dikosongkan.
@@ -78,10 +88,23 @@ Fitur utama:
    - Pesan error tampil di bawah field dan penyimpanan diblokir sampai
      form valid.
 
-6. Tema Material 3 kustom
+6. Tema Material 3 kustom (gaya papan keberangkatan "Departures")
    - Skema warna terang (NeutralLight) dan gelap (NeutralDark) sendiri.
-   - Tipografi font Montserrat lewat fungsi appStyle().
-   - Skala sudut ShadcnRadius (sm 4dp, md 6dp, lg 8dp, xl 12dp).
+   - Tipografi Inter Tight (appStyle()) dan IBM Plex Mono (monoStyle(),
+     untuk jam dan status).
+   - Semua radius sudut 0 dp (ShadcnRadius bernilai 0).
+
+7. Penyimpanan offline-first dan sinkronisasi
+   - Room adalah sumber kebenaran; semua CRUD jalan tanpa internet dan
+     baris yang berubah ditandai dirty. Hapus bersifat lunak
+     (tombstone, deleted = true).
+   - SyncManager menyinkronkan otomatis (setelah login, setelah
+     perubahan lokal, saat jaringan kembali, dan percobaan ulang
+     bertahap). Konflik: last-writer-wins per baris.
+   - Tarik data bersifat delta menurut server_updated_at dengan paging
+     keyset; tarik ulang penuh bila sync terakhir lebih dari 60 hari.
+     Tombstone yang sudah tersinkron dihapus permanen setelah 60 hari.
+   - Build rilis memakai R8 (minify dan shrink resources).
 
 
 b. NAMA LENGKAP SELURUH ANGGOTA KELOMPOK
@@ -104,20 +127,22 @@ dihindari:
 - Logika domain dan pengaturan (Stevent): model domain, use case tugas
   dan jadwal, SettingsScreen, AppSettings, dan Category.
 - Repositori, build, dan data (Jiro): repositori GitHub, alur branch
-  Git, konfigurasi Gradle, CI, serta penyimpanan data in-memory.
+  Git, konfigurasi Gradle, CI, serta repositori data.
 - Desain sistem, komponen, dan QA (Kurniawan): aset branding, kartu
   pengingat notifikasi, pengecekan token tema, dan Compose Preview.
 
 Sistem kerja
 - Seluruh kode ada di satu repositori GitHub (Hzxon/Emobilize).
-  Pengembangan utama berjalan di branch "tasks-radial-menu".
-- Single source of truth: perubahan tugas dan jadwal lewat
-  TasksViewModel, akun lokal lewat AuthViewModel. Keduanya dibuat dari
-  AppContainer. Layar hanya membaca state dan mengirim aksi.
+  Pengembangan berjalan di branch "task/..." yang digabung ke "main"
+  lewat pull request.
+- Single source of truth: data tugas dan jadwal ada di Room lewat
+  repositori bersama dari AppContainer; tiap fitur punya ViewModel
+  sendiri (TasksViewModel, CalendarViewModel, AuthViewModel, dan
+  lainnya). Layar hanya membaca state dan mengirim aksi.
 - Settings memakai draf di layar dan baru disimpan ke AppSettings saat
   tombol "Save Changes" ditekan.
-- Setiap perubahan dicek dengan build Kotlin tanpa error
-  (gradlew assembleDebug).
+- Setiap perubahan dicek dengan build dan tes unit tanpa error
+  (gradlew :app:compileDebugKotlin :app:testDebugUnitTest).
 - Tampilan diperiksa dalam mode terang dan gelap lewat Compose Preview
   di Android Studio dan di emulator.
 
@@ -151,10 +176,13 @@ d. TUGAS / KONTRIBUSI SPESIFIK TIAP ANGGOTA
 
 3. Jiro Nathan Lee (Repository, Build & Data)
    - Menyiapkan dan merapikan repositori GitHub, branch, dan .gitignore.
-   - Mengonfigurasi Gradle (compileSdk 37, minSdk 28, Java 17) dan
+   - Mengonfigurasi Gradle (compileSdk 37, minSdk 28, Java 11) dan
      build otomatis CI (ci.yml).
-   - Membuat repositori data in-memory (InMemoryTaskRepository.kt,
-     InMemoryScheduleRepository.kt) beserta data contoh (SampleData.kt).
+   - Membuat repositori data (InMemoryTaskRepository.kt,
+     InMemoryScheduleRepository.kt), yang kini menjadi lapisan state
+     di atas Room (RoomRepositories.kt).
+   - Menambah data contoh (SampleData.kt), yang kini hanya dipakai
+     tes.
    - Menambah field Estimate (minutes) dengan validasi angka, cek waktu
      selesai Event, data contoh yang lebih lengkap, serta memperbaiki
      tap yang tembus ke tab tersembunyi dan tombol back.
@@ -165,6 +193,6 @@ d. TUGAS / KONTRIBUSI SPESIFIK TIAP ANGGOTA
      done" dan "Reschedule", serta warna kuning/merah sesuai status.
    - Merancang logo monogram "E" (ic_emobilize_logo.xml) dan
      memasangnya di ikon launcher serta layar splash.
-   - Memeriksa konsistensi token desain (warna, tipografi Montserrat,
+   - Memeriksa konsistensi token desain (warna, tipografi Inter Tight,
      ShadcnRadius) dan menyusun @Preview untuk mode terang/gelap dan
      kartu terbuka/tertutup.
