@@ -891,9 +891,11 @@ private fun ClockIcon(color: Color) {
 }
 
 // Start of the task in hours since midnight, or null when it has no time on the clock.
-private fun startHours(task: Task): Float? {
+internal fun startHours(task: Task): Float? {
     task.range?.let { return inputToHours(it.startTime) }
-    return task.time?.takeIf { it.isNotBlank() }?.let { parseDisplayTime(it) }
+    return task.time?.takeIf { it.isNotBlank() }?.let {
+        runCatching { parseDisplayTime(it) }.getOrNull()
+    }
 }
 
 private fun clock(hours: Float): String {

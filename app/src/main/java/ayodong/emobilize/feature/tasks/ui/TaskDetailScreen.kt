@@ -410,9 +410,11 @@ private fun clock(hours: Float): String {
     return "%02d:%02d".format(Locale.ROOT, total / 60, total % 60)
 }
 
-private fun departure(task: Task): String? {
+internal fun departure(task: Task): String? {
     task.range?.let { return it.startTime }
-    return task.time?.takeIf { it.isNotBlank() }?.let { clock(parseDisplayTime(it)) }
+    return task.time?.takeIf { it.isNotBlank() }?.let { raw ->
+        runCatching { parseDisplayTime(raw) }.getOrNull()?.let(::clock)
+    }
 }
 
 @Composable
