@@ -171,12 +171,13 @@ fun TasksScreen(
             else -> group.sortedBy { deadlineRank(departureOf(it)) }
         }
     }
-    // Upcoming splits the board by departure day; the other tabs are one run of rows.
+    // Upcoming splits the board by departure day (ISO date, null for no divider); the other tabs
+    // are one run of rows.
     val today = LocalDate.now()
     val sections: List<Pair<String?, List<Task>>> = if (state.filter == BoardFilter.Upcoming) {
         rows.groupBy { departureDate(it, today) }
             .toSortedMap(compareBy { it ?: "9999" })
-            .map { (date, tasks) -> dayLabel(date, today) to tasks }
+            .toList()
     } else {
         listOf(null to rows)
     }
@@ -298,9 +299,10 @@ fun TasksScreen(
                             onAddTask = onAddTask,
                         )
                     } else LazyColumn(Modifier.fillMaxSize()) {
-                        sections.forEach { (label, sectionRows) ->
-                        if (label != null) {
-                            item(key = "day-$label") { Box(Modifier.animateItem()) { DayDivider(label) } }
+                        sections.forEach { (date, sectionRows) ->
+                        if (date != null) {
+                            // The label has no year, so two dates a year apart would share it.
+                            item(key = "day-$date") { Box(Modifier.animateItem()) { DayDivider(dayLabel(date, today)) } }
                         }
                         items(sectionRows, key = { it.id }) { task ->
                             val isDone = task.id in doneIds
