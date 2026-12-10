@@ -92,7 +92,7 @@ private fun SettingsPreview() {
 @Composable
 private fun TaskDetailPreview() {
     val data = remember { PreviewData() }
-    val board = data.tasks.board.value
+    val board by data.tasks.board.collectAsState()
     PreviewFrame(NeutralLight) {
         TaskDetailScreen(
             task = board.tasks.find { it.id == 1L },
@@ -134,6 +134,8 @@ private fun ScreenPreview(
         val data = remember { PreviewData() }
         val appSettings by data.settings.settings.collectAsState()
         val categories by data.categories.categories.collectAsState()
+        val board by data.tasks.board.collectAsState()
+        val blocks by data.schedule.blocks.collectAsState()
         var currentTab by remember { mutableStateOf(tab) }
         var settingsOpen by remember { mutableStateOf(showSettings) }
         val colors = LocalPalette.current
@@ -190,8 +192,8 @@ private fun ScreenPreview(
                         )
                     } else {
                         CalendarScreen(
-                            tasks = data.tasks.board.value.tasks,
-                            blocks = data.schedule.blocks.value,
+                            tasks = board.tasks,
+                            blocks = blocks,
                             defaultView = appSettings.defaultCalendarView,
                             weekStart = if (appSettings.weekStart == WeekStart.Monday) {
                                 DayOfWeek.MONDAY
