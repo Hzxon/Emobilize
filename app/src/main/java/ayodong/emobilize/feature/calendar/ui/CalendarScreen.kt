@@ -950,10 +950,10 @@ private fun taskWhenLabel(task: Task): String? {
 }
 
 // A range that began on an earlier day is already running at midnight, so later days list it from 00:00.
-private fun taskSort(task: Task, date: LocalDate): Float {
+internal fun taskSort(task: Task, date: LocalDate): Float {
     val range = task.range
     if (range != null) return if (range.startDate < isoDate(date)) 0f else inputToHours(range.startTime)
     val time = task.time
-    if (!time.isNullOrBlank()) return parseDisplayTime(time)
+    if (!time.isNullOrBlank()) return runCatching { parseDisplayTime(time) }.getOrNull() ?: 48f
     return 48f
 }
