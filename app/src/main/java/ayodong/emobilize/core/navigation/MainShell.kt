@@ -229,7 +229,7 @@ internal fun MainShell(
                             shell.clearBlockSelection()
                             shell.cancelPending()
                         },
-                        onAdd = { navController.openForm(shell, AppRoute.CalendarAdd) },
+                        onAdd = { date -> navController.openForm(shell, AppRoute.calendarAdd(date.toString())) },
                         headerActions = headerActions,
                     )
                 }
@@ -250,7 +250,7 @@ internal fun MainShell(
                 menuOpen = false
                 shell.clearBlockSelection()
                 when {
-                    tab == NavTab.Calendar && action == FabAction.Add -> navController.openForm(shell, AppRoute.CalendarAdd)
+                    tab == NavTab.Calendar && action == FabAction.Add -> navController.openForm(shell, AppRoute.calendarAdd())
                     action == FabAction.Add -> navController.openForm(shell, AppRoute.AddTask)
                     else -> shell.onFabAction(action)
                 }

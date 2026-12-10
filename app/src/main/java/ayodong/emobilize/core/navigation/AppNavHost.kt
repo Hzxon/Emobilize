@@ -232,8 +232,12 @@ fun AppNavHost(shell: ShellViewModel) {
                     )
                 }
             }
-            dialog(AppRoute.CalendarAdd, dialogProperties = overlayDialog) {
-                CalendarFormDestination(navController, container, CalendarFormTarget.New)
+            dialog(
+                route = AppRoute.CalendarAdd,
+                arguments = listOf(navArgument("date") { type = NavType.StringType; nullable = true }),
+                dialogProperties = overlayDialog,
+            ) { entry ->
+                CalendarFormDestination(navController, container, CalendarFormTarget.New(entry.arguments?.getString("date")))
             }
             dialog(
                 route = AppRoute.CalendarTask,

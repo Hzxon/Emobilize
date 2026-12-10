@@ -151,7 +151,11 @@ fun CalendarFormSheet(
                 when (draft.eventType) {
                     EventType.Event -> EventFields(draft, categories)
                     EventType.Task -> TaskFields(draft, categories)
-                    EventType.RegularSchedule -> ScheduleFields(draft)
+                    EventType.RegularSchedule -> {
+                        CategoryPicker(draft, categories)
+                        Spacer(Modifier.height(14.dp))
+                        BlockFields(draft)
+                    }
                 }
                 if (draft.eventType == EventType.Event || draft.eventType == EventType.RegularSchedule) {
                     Spacer(Modifier.height(18.dp))
@@ -165,7 +169,7 @@ fun CalendarFormSheet(
                             draft.includeSchedule && draft.scheduleMode == ScheduleMode.Range && !draft.rangeValid() -> "End time must be after start time"
                             else -> null
                         }
-                        EventType.RegularSchedule -> if (!draft.rangeValid()) "End time must be after start time" else null
+                        EventType.RegularSchedule -> if (!draft.rangeValid()) BlockTimeError else null
                     }
                     if (scheduleError != null) {
                         Spacer(Modifier.height(8.dp))
@@ -342,6 +346,41 @@ private fun ScheduleFields(draft: TaskDraft) {
     if (!valid) {
         Text(
             "End time must be after start time",
+            modifier = Modifier.padding(top = 5.dp),
+            style = appStyle(11.sp),
+            color = palette.danger,
+        )
+    }
+}
+
+private const val BlockTimeError = "End time must be after start time. Overnight blocks are not supported; end it by midnight."
+
+// A Regular Schedule is one block on one day, so TO only takes a time and follows FROM's date.
+@Composable
+private fun BlockFields(draft: TaskDraft) {
+    val palette = LocalPalette.current
+    RangeRow("FROM", draft.startDate, draft.startTime, minDate = null, rangeValid = true) { date, time ->
+        draft.startDate = date
+        draft.endDate = date
+        draft.startTime = time
+    }
+    val valid = draft.rangeValid()
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("TO", modifier = Modifier.width(34.dp), style = appStyle(11.sp, FontWeight.Bold), color = palette.textMuted)
+        TimeField(
+            value = draft.endTime,
+            onValue = { draft.endTime = it },
+            allowClear = false,
+            valid = valid,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (!valid) {
+        Text(
+            BlockTimeError,
             modifier = Modifier.padding(top = 5.dp),
             style = appStyle(11.sp),
             color = palette.danger,

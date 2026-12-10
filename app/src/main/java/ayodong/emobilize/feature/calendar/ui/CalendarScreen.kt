@@ -96,7 +96,7 @@ fun CalendarScreen(
     onSelectBlock: (LocalDate, TimeBlock) -> Unit,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     // Header buttons from the shell (Reminders, Settings), drawn at the right of the title row.
     headerActions: @Composable () -> Unit = {},
@@ -170,7 +170,7 @@ fun CalendarScreen(
                     selectedBlockId = selectedBlockId,
                     onSelectTask = onSelectTask,
                     onSelectBlock = { onSelectBlock(activeDate, it) },
-                    onAdd = onAdd,
+                    onAdd = { onAdd(activeDate) },
                     modifier = Modifier.weight(1f),
                 )
             }
