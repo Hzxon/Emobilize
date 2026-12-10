@@ -218,7 +218,7 @@ internal fun MainShell(
                                     shell.clearTaskSelection()
                                     shell.toggleBlockSelection(block.id)
                                 }
-                                else -> shell.toggleBlockSelection(block.id)
+                                else -> Unit
                             }
                         },
                         onDelete = {
@@ -229,6 +229,7 @@ internal fun MainShell(
                             shell.clearBlockSelection()
                             shell.cancelPending()
                         },
+                        onDateChange = shell::clearSelection,
                         onAdd = { date -> navController.openForm(shell, AppRoute.calendarAdd(date.toString())) },
                         headerActions = headerActions,
                     )
@@ -257,10 +258,7 @@ internal fun MainShell(
             },
             onSwitchTab = {
                 val next = if (tab == NavTab.Tasks) NavTab.Calendar else NavTab.Tasks
-                shell.clearBlockSelection()
-                if (next == NavTab.Calendar && shellState.pendingAction == FabAction.Update) {
-                    shell.cancelPending()
-                }
+                shell.onTabChanged(next)
                 tab = next
             },
             modifier = Modifier.zIndex(2f),

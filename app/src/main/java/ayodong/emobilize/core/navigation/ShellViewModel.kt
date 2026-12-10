@@ -13,6 +13,7 @@ import ayodong.emobilize.core.model.EventType
 import ayodong.emobilize.core.model.TaskStatus
 import ayodong.emobilize.core.model.ThemeMode
 import ayodong.emobilize.core.ui.dock.FabAction
+import ayodong.emobilize.core.ui.dock.NavTab
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +66,19 @@ class ShellViewModel(
 
     fun clearBlockSelection() {
         mode.update { it.copy(selectedBlockId = null) }
+    }
+
+    // The action mode carries over to the other tab, but a selection is only drawn on the tab it
+    // was made on, so it is dropped. Calendar has no Update action.
+    fun onTabChanged(next: NavTab) {
+        mode.update {
+            val pending = if (next == NavTab.Calendar && it.pendingAction == FabAction.Update) null else it.pendingAction
+            it.copy(pendingAction = pending, selectedTaskId = null, selectedBlockId = null)
+        }
+    }
+
+    fun clearSelection() {
+        mode.update { it.copy(selectedTaskId = null, selectedBlockId = null) }
     }
 
     fun cancelPending() {

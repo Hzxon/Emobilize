@@ -205,6 +205,7 @@ private fun ScreenPreview(
                             onSelectBlock = { _, _ -> },
                             onDelete = {},
                             onCancel = {},
+                            onDateChange = {},
                             onAdd = {},
                         )
                     }

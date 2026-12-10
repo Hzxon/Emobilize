@@ -96,6 +96,8 @@ fun CalendarScreen(
     onSelectBlock: (LocalDate, TimeBlock) -> Unit,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
+    // A selection belongs to the day it was made on, so the shell drops it when the day changes.
+    onDateChange: () -> Unit,
     onAdd: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     // Header buttons from the shell (Reminders, Settings), drawn at the right of the title row.
@@ -110,8 +112,13 @@ fun CalendarScreen(
     val visibleMonth = YearMonth.from(runCatching { LocalDate.parse(monthIso) }.getOrDefault(today))
     val view = runCatching { CalView.valueOf(viewName) }.getOrDefault(CalView.Week)
         .let { if (it == CalView.Day) CalView.Week else it }
-    val canDelete = pending == FabAction.Delete && (selectedTaskId != null || selectedBlockId != null)
+    // Only an item on the shown day can be deleted, so a selection made elsewhere never is.
+    val canDelete = pending == FabAction.Delete && (
+        blocks[activeDate].orEmpty().any { it.id == selectedBlockId } ||
+            tasks.any { it.id == selectedTaskId && taskOccursOn(it, activeDate, today) }
+        )
     val selectDate: (LocalDate) -> Unit = { date ->
+        if (date != activeDate) onDateChange()
         activeIso = date.toString()
         monthIso = date.withDayOfMonth(1).toString()
     }
@@ -590,8 +597,12 @@ private fun DayAgenda(
                     whenLabel = "${formatBlockTime(block.start)} to ${formatBlockTime(block.end)}",
                     reminder = block.reminder.reminderLabel(),
                     sort = block.start,
-                    selected = block.id == selectedBlockId,
-                    onClick = { onSelectBlock(block) },
+                    selected = block.id == selectedBlockId && choosing,
+                    onClick = if (choosing) {
+                        { onSelectBlock(block) }
+                    } else {
+                        null
+                    },
                 ),
             )
         }
