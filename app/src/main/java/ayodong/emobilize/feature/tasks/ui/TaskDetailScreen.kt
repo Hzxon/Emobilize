@@ -212,9 +212,10 @@ private fun Ticket(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                task.category?.name?.firstOrNull()?.uppercase() ?: "X",
+                task.category?.code ?: "X",
                 style = appStyle(17.sp, FontWeight.ExtraBold),
                 color = line,
+                maxLines = 1,
             )
         }
         Column(Modifier.weight(1f)) {

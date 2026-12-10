@@ -559,7 +559,7 @@ private fun StatusLabel(status: BoardStatus, color: Color, modifier: Modifier = 
     )
 }
 
-// The category drawn as a round line badge with its initial; tasks without one ride the grey line.
+// The category drawn as a round line badge with its line code; tasks without one ride the grey line.
 @Composable
 private fun LineDot(task: Task) {
     val palette = LocalPalette.current
@@ -574,9 +574,10 @@ private fun LineDot(task: Task) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = category?.name?.firstOrNull()?.uppercase() ?: "X",
+            text = category?.code ?: "X",
             style = appStyle(12.sp, FontWeight.ExtraBold),
             color = Color.White,
+            maxLines = 1,
         )
     }
 }
@@ -586,7 +587,7 @@ private fun NextStrip(next: Task?, nowHours: Float, doneCount: Int, total: Int) 
     val palette = LocalPalette.current
     val text = if (next != null) {
         val wait = ((startHours(next) ?: nowHours) - nowHours).coerceAtLeast(0f)
-        val line = next.category?.name?.firstOrNull()?.uppercase()
+        val line = next.category?.code
         listOfNotNull("Next: ${next.name}", line, formatWait(wait)).joinToString(" \u00B7 ")
     } else {
         "$doneCount of $total departed"
