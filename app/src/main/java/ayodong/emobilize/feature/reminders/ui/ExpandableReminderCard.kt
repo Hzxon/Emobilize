@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.isOverdue
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.EmobilizeLogo
@@ -49,9 +48,10 @@ import ayodong.emobilize.core.ui.theme.appStyle
 
 @Composable
 fun ExpandableReminderCard(
-    task: Task,
-    onMarkDone: () -> Unit,
-    onReschedule: () -> Unit,
+    title: String,
+    // Null hides the actions: a time block can't be marked done or rescheduled from here.
+    onMarkDone: (() -> Unit)?,
+    onReschedule: (() -> Unit)?,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
     isOverdue: Boolean = false,
@@ -74,7 +74,7 @@ fun ExpandableReminderCard(
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize()
-            .clickable { expanded = !expanded },
+            .clickable(enabled = onMarkDone != null) { expanded = !expanded },
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
@@ -101,7 +101,7 @@ fun ExpandableReminderCard(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = task.name,
+                        text = title,
                         style = appStyle(15.sp, FontWeight.SemiBold),
                         color = palette.text,
                         maxLines = 1,
@@ -150,7 +150,7 @@ fun ExpandableReminderCard(
                 Spacer(Modifier.width(8.dp))
 
                 // 3. Ikon Chevron
-                Icon(
+                if (onMarkDone != null) Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = palette.textMuted,
@@ -161,7 +161,7 @@ fun ExpandableReminderCard(
             }
 
             // 4. Dropdown Action Footer
-            if (expanded) {
+            if (expanded && onMarkDone != null && onReschedule != null) {
                 HorizontalDivider(
                     color = palette.scheme.border,
                     thickness = 1.dp,

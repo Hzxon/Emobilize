@@ -219,7 +219,7 @@ private fun ScreenPreview(
             }
             if (bannerExpanded != null) {
                 ExpandableReminderCard(
-                    task = previewReminder,
+                    title = previewReminder.name,
                     onMarkDone = {},
                     onReschedule = {},
                     initiallyExpanded = bannerExpanded,

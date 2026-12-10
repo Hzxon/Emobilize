@@ -68,7 +68,7 @@ private fun PreviewReminderLightCollapsed() {
                 .padding(16.dp),
         ) {
             ExpandableReminderCard(
-                task = sampleTaskReminder,
+                title = sampleTaskReminder.name,
                 onMarkDone = {},
                 onReschedule = {},
                 initiallyExpanded = false,
@@ -95,7 +95,7 @@ private fun PreviewReminderLightExpanded() {
                 .padding(16.dp),
         ) {
             ExpandableReminderCard(
-                task = sampleTaskReminder,
+                title = sampleTaskReminder.name,
                 onMarkDone = {},
                 onReschedule = {},
                 initiallyExpanded = true,
@@ -123,7 +123,7 @@ private fun PreviewDeadlineDarkCollapsed() {
                 .padding(16.dp),
         ) {
             ExpandableReminderCard(
-                task = sampleTaskDeadline,
+                title = sampleTaskDeadline.name,
                 onMarkDone = {},
                 onReschedule = {},
                 initiallyExpanded = false,
@@ -151,7 +151,7 @@ private fun PreviewDeadlineDarkExpanded() {
                 .padding(16.dp),
         ) {
             ExpandableReminderCard(
-                task = sampleTaskDeadline,
+                title = sampleTaskDeadline.name,
                 onMarkDone = {},
                 onReschedule = {},
                 initiallyExpanded = true,
