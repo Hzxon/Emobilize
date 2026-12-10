@@ -71,9 +71,15 @@ class TaskDraft {
     }
 
     // Clears the form for a new entry. A plain task starts unscheduled with the user's defaults;
-    // calendar entries start scheduled for today.
-    fun reset(type: EventType, taskCategory: Category?, calendarCategory: Category, taskPriority: Priority?) {
-        val today = isoDate(LocalDate.now())
+    // calendar entries start scheduled for [day].
+    fun reset(
+        type: EventType,
+        taskCategory: Category?,
+        calendarCategory: Category,
+        taskPriority: Priority?,
+        day: LocalDate = LocalDate.now(),
+    ) {
+        val today = isoDate(day)
         val taskOnly = type == EventType.Task
         name = ""
         time = ""

@@ -2,11 +2,21 @@ package ayodong.emobilize.feature.calendar
 
 import ayodong.emobilize.core.model.CalView
 import ayodong.emobilize.feature.calendar.ui.stepDate
+import ayodong.emobilize.feature.calendar.ui.weekNumber
+import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
 
 class CalendarDateNavigationTest {
+
+    @Test
+    fun weekNumberFollowsTheWeekStart() {
+        val sunday = LocalDate.of(2026, 12, 6)
+        val monday = LocalDate.of(2026, 12, 7)
+        assertEquals(weekNumber(sunday, DayOfWeek.SUNDAY), weekNumber(monday, DayOfWeek.SUNDAY))
+        assertEquals(weekNumber(sunday, DayOfWeek.MONDAY) + 1, weekNumber(monday, DayOfWeek.MONDAY))
+    }
 
     @Test
     fun weekModeAdvancesByOneWeek() {

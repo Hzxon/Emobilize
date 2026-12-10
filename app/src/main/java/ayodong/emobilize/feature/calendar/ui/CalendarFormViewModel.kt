@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
 sealed interface CalendarFormTarget {
-    data object New : CalendarFormTarget
+    data class New(val date: String? = null) : CalendarFormTarget
     data class EditTask(val taskId: Long) : CalendarFormTarget
     data class EditBlock(val blockId: Long, val date: String) : CalendarFormTarget
 }
@@ -31,7 +31,7 @@ class CalendarFormViewModel(
 ) : ViewModel() {
     val draft = TaskDraft()
     val categories: StateFlow<List<Category>> = categoryRepository.categories
-    val editing: Boolean = target != CalendarFormTarget.New
+    val editing: Boolean = target !is CalendarFormTarget.New
 
     // False when the task or block to edit no longer exists; the screen closes itself.
     val found: Boolean
@@ -39,12 +39,13 @@ class CalendarFormViewModel(
     init {
         val defaults = settings.settings.value
         found = when (target) {
-            CalendarFormTarget.New -> {
+            is CalendarFormTarget.New -> {
                 draft.reset(
                     type = EventType.Event,
                     taskCategory = defaults.defaultCategoryId?.let { id -> categories.value.find { it.id == id } },
                     calendarCategory = workCategory(),
                     taskPriority = defaults.defaultPriority,
+                    day = target.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.now(),
                 )
                 true
             }
@@ -56,6 +57,8 @@ class CalendarFormViewModel(
     fun canSubmit(): Boolean = draft.canSubmitCalendar()
 
     fun submit(): Boolean {
+        // A block is stored on one day with start and end hours, so it cannot run past midnight.
+        if (draft.eventType == EventType.RegularSchedule) draft.endDate = draft.startDate
         if (!draft.canSubmitCalendar()) return false
         if (draft.eventType == EventType.RegularSchedule) {
             val date = runCatching { LocalDate.parse(draft.startDate) }.getOrNull() ?: return false

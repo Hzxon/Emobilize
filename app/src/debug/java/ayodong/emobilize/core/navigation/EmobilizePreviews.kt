@@ -207,6 +207,7 @@ private fun ScreenPreview(
                             onSelectBlock = { _, _ -> },
                             onDelete = {},
                             onCancel = {},
+                            onDateChange = {},
                             onAdd = {},
                         )
                     }
@@ -222,6 +223,7 @@ private fun ScreenPreview(
                     onMarkDone = {},
                     onReschedule = {},
                     initiallyExpanded = bannerExpanded,
+                    dueLabel = "Due in 30 mins • Today, 4 PM",
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .zIndex(2f)

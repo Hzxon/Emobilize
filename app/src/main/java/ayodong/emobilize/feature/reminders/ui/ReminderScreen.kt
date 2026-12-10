@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,15 +30,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ayodong.emobilize.core.model.FilterKey
 import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.deadlineRank
+import ayodong.emobilize.core.model.formatInputDate
+import ayodong.emobilize.core.model.isoDate
+import ayodong.emobilize.core.model.parseDisplayTime
 import ayodong.emobilize.core.model.isOverdue
+import ayodong.emobilize.core.ui.component.rememberMinuteClock
 import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
-import java.time.LocalTime
+import java.time.Duration
+import java.time.LocalDateTime
+import kotlin.math.roundToLong
 
 @Composable
 fun ReminderScreen(
@@ -51,10 +57,12 @@ fun ReminderScreen(
     onReschedule: (Long) -> Unit,
 ) {
     val palette = LocalPalette.current
-    val nowHours = LocalTime.now().hour + LocalTime.now().minute / 60f
+    val now by rememberMinuteClock()
+    val today = now.toLocalDate()
+    val nowHours = now.hour + now.minute / 60f
     val reminders = tasks
         .filter { task -> task.id !in doneIds && (task.reminder != ReminderOption.None || !task.time.isNullOrBlank()) }
-        .sortedWith(compareBy({ task -> if (isOverdue(task, nowHours)) 0 else 1 }, { task -> deadlineRank(task) }))
+        .sortedWith(compareBy({ task -> if (isOverdue(task, nowHours, today)) 0 else 1 }, { task -> deadlineRank(task, today) }))
     BackHandler(onBack = onBack)
     Column(
         Modifier
@@ -123,14 +131,8 @@ fun ReminderScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(reminders, key = { it.id }) { task ->
-                    val overdue = isOverdue(task, nowHours)
-                    val due = listOf(task.deadline, task.time).filter { !it.isNullOrBlank() }.joinToString(", ")
-                    val dueLabel = when {
-                        overdue -> "Deadline passed • ${task.time ?: task.deadline}"
-                        task.reminder != ReminderOption.None -> "${task.reminder.label} • $due"
-                        task.filterKey() == FilterKey.Today && !task.time.isNullOrBlank() -> "Due in 30 mins • ${task.time}"
-                        else -> listOf(task.deadline, task.time).filter { !it.isNullOrBlank() }.joinToString(" • ")
-                    }
+                    val overdue = isOverdue(task, nowHours, today)
+                    val dueLabel = reminderDueLabel(task, now)
                     ExpandableReminderCard(
                         task = task,
                         isOverdue = overdue,
@@ -143,3 +145,36 @@ fun ReminderScreen(
         }
     }
 }
+
+// "Due in 25 mins" or "Passed 2 hrs ago" counted from [now], then the due day and time, then
+// the reminder lead when one is set. Without a time there is nothing to count down to.
+internal fun reminderDueLabel(task: Task, now: LocalDateTime): String {
+    val date = task.date
+    val due = listOfNotNull(
+        date?.let { formatInputDate(isoDate(it), now.toLocalDate()) },
+        task.time?.takeIf { it.isNotBlank() },
+    ).joinToString(", ")
+    val reminder = task.reminder.takeIf { it != ReminderOption.None }?.label
+    val hours = task.time?.let { runCatching { parseDisplayTime(it) }.getOrNull() }
+    val relative = when {
+        date == null -> null
+        hours == null -> if (date < now.toLocalDate()) "Deadline passed" else null
+        else -> {
+            val minutes = Duration.between(now, date.atStartOfDay().plusMinutes((hours * 60f).roundToLong())).toMinutes()
+            when {
+                minutes > 0 -> "Due in ${span(minutes)}"
+                minutes == 0L -> "Due now"
+                else -> "Passed ${span(-minutes)} ago"
+            }
+        }
+    }
+    return listOfNotNull(relative, due.ifBlank { null }, reminder).joinToString(" • ")
+}
+
+private fun span(minutes: Long): String = when {
+    minutes < 60 -> count(minutes, "min")
+    minutes < 24 * 60 -> count(minutes / 60, "hr")
+    else -> count(minutes / (24 * 60), "day")
+}
+
+private fun count(n: Long, unit: String) = if (n == 1L) "$n $unit" else "$n ${unit}s"

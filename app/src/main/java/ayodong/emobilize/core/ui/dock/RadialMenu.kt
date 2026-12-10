@@ -30,7 +30,10 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +67,7 @@ import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
 import ayodong.emobilize.core.ui.theme.menuColor
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -82,19 +86,19 @@ fun RadialMenu(
 ) {
     val palette = LocalPalette.current
     val onSwitchState = rememberUpdatedState(onSwitchTab)
-    val progress by animateFloatAsState(
+    // Read only inside layer, draw and gesture lambdas, so the animation does not recompose the menu every frame.
+    val progress = animateFloatAsState(
         targetValue = if (menuOpen) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
         label = "radialProgress",
     )
-    var dragging by remember { mutableStateOf(false) }
+    val shown by remember { derivedStateOf { progress.value > 0.01f } }
     var highlighted by remember { mutableStateOf<FabAction?>(null) }
     // Where the finger points while it drags over the dial, in degrees from straight up; null in the hub or at rest.
     var pointerAngle by remember { mutableStateOf<Float?>(null) }
     val onOpenState = rememberUpdatedState(onMenuOpenChange)
     val menuOpenState = rememberUpdatedState(menuOpen)
     val onActionState = rememberUpdatedState(onAction)
-    val progressState = rememberUpdatedState(progress)
     var widthPx by remember { mutableFloatStateOf(0f) }
     var heightPx by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
@@ -118,23 +122,28 @@ fun RadialMenu(
         if (!menuOpen) {
             highlighted = null
             pointerAngle = null
-            dragging = false
         }
     }
 
     val slices = dialSlices(actions, tab)
     // While the finger drags, the needle tracks it with a stiff spring so it feels weighted but
     // never lags behind. On release it swings to the picked slice's centre, or back to rest.
-    val following = pointerAngle
-    val needleAngle by animateFloatAsState(
-        targetValue = following ?: slices.firstOrNull { it.action == highlighted }?.center ?: 0f,
-        animationSpec = if (following != null) {
-            spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessHigh)
-        } else {
-            spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
-        },
-        label = "dialNeedle",
-    )
+    // Driven from a snapshot flow, not composition, so finger moves only redraw the dial.
+    val needle = remember { Animatable(0f) }
+    val slicesState = rememberUpdatedState(slices)
+    LaunchedEffect(Unit) {
+        snapshotFlow { pointerAngle to highlighted }.collectLatest { (following, picked) ->
+            val target = following ?: slicesState.value.firstOrNull { it.action == picked }?.center ?: 0f
+            needle.animateTo(
+                target,
+                if (following != null) {
+                    spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessHigh)
+                } else {
+                    spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
+                },
+            )
+        }
+    }
 
     fun angleOf(position: Offset, origin: Offset): Float {
         val dx = position.x - origin.x
@@ -167,11 +176,12 @@ fun RadialMenu(
                 heightPx = it.height.toFloat()
             },
     ) {
-        if (progress > 0.01f) {
+        if (shown) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(palette.overlayBg.copy(alpha = palette.overlayBg.alpha * progress.coerceIn(0f, 1f)))
+                    .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
+                    .background(palette.overlayBg)
                     .then(
                         if (menuOpen) {
                             Modifier.pointerInput(tab, arcPx, travelPx) {
@@ -189,7 +199,7 @@ fun RadialMenu(
             )
         }
 
-        if (progress > 0.01f && widthPx > 0f) {
+        if (shown && widthPx > 0f) {
             Box(
                 Modifier
                     .zIndex(1f)
@@ -201,10 +211,10 @@ fun RadialMenu(
                     }
                     .size(with(density) { wheelPx.toDp() })
                     .graphicsLayer {
-                        val scale = progress.coerceAtLeast(0f)
+                        val scale = progress.value.coerceAtLeast(0f)
                         scaleX = scale
                         scaleY = scale
-                        alpha = progress.coerceIn(0f, 1f)
+                        alpha = progress.value.coerceIn(0f, 1f)
                     },
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -244,6 +254,7 @@ fun RadialMenu(
                     }
                     // Needle from the hub: follows the finger while dragging, settles on the picked
                     // slice on release, and rests pointing straight up.
+                    val needleAngle = needle.value
                     val tip = at(150.dp.toPx(), needleAngle)
                     drawLine(palette.signal, at(40.dp.toPx(), needleAngle), tip, strokeWidth = 4.dp.toPx())
                     drawPath(
@@ -332,10 +343,10 @@ fun RadialMenu(
                         )
                     }
                     .size(AppMetrics.fabSize)
-                    .graphicsLayer { translationY = -travelPx * progress },
+                    .graphicsLayer { translationY = -travelPx * progress.value },
                 contentAlignment = Alignment.Center,
             ) {
-                FabFace(progress = progress, open = menuOpen, tab = tab)
+                FabFace(progress = { progress.value }, open = menuOpen, tab = tab)
             }
 
             Box(
@@ -364,18 +375,25 @@ fun RadialMenu(
                         }
                     }
                     .pointerInput(tab) {
-                        val origin = Offset(size.width / 2f, size.height / 2f - travelPx)
+                        val rest = Offset(size.width / 2f, size.height / 2f)
+                        val origin = Offset(rest.x, rest.y - travelPx)
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val wasOpen = menuOpenState.value
                             down.consume()
                             // Closed: wait to see whether this is a tap (switch screen) or a hold or drag (open the fan).
                             var movedEarly = false
+                            // A cancelled gesture arrives as an already consumed release; it must not count as a tap or a pick.
+                            var cancelled = false
                             if (!wasOpen) {
                                 val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                                     while (true) {
                                         val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                        if (change == null || (!change.pressed && change.isConsumed)) {
+                                            cancelled = true
+                                            return@withTimeoutOrNull true
+                                        }
                                         if (!change.pressed) {
                                             change.consume()
                                             return@withTimeoutOrNull true
@@ -389,18 +407,19 @@ fun RadialMenu(
                                     false
                                 }
                                 if (ended == true) {
-                                    onSwitchState.value()
+                                    if (!cancelled) onSwitchState.value()
                                     return@awaitEachGesture
                                 }
                                 movedEarly = ended == false
                                 onOpenState.value(true)
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             }
-                            dragging = true
 
                             fun updateHover(position: Offset) {
-                                pointerAngle = if (progressState.value < 0.5f) null else fingerAngle(position, origin)
-                                val next = if (progressState.value < 0.5f) {
+                                // The needle rests while the finger is still on the key, below the hub.
+                                val onKey = (position - rest).getDistance() < fabPx / 2f
+                                pointerAngle = if (progress.value < 0.5f || onKey) null else fingerAngle(position, origin)
+                                val next = if (progress.value < 0.5f) {
                                     null
                                 } else {
                                     nearest(position, origin)
@@ -417,7 +436,11 @@ fun RadialMenu(
                             var moved = movedEarly
                             while (true) {
                                 val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                if (change == null || (!change.pressed && change.isConsumed)) {
+                                    cancelled = true
+                                    break
+                                }
                                 if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
                                     moved = true
                                 }
@@ -429,8 +452,8 @@ fun RadialMenu(
                             val selected = highlighted
                             highlighted = null
                             pointerAngle = null
-                            dragging = false
                             when {
+                                cancelled -> onOpenState.value(false)
                                 selected != null -> {
                                     onOpenState.value(false)
                                     onActionState.value(selected)
