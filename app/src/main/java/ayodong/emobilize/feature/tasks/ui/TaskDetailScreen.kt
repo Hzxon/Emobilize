@@ -63,8 +63,7 @@ import ayodong.emobilize.core.ui.theme.appStyle
 import ayodong.emobilize.core.ui.theme.categoryColor
 import ayodong.emobilize.core.ui.theme.monoStyle
 import ayodong.emobilize.feature.tasks.domain.departureOf
-import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -87,6 +86,7 @@ fun TaskDetailScreen(
     val palette = LocalPalette.current
     val scrimSource = remember { MutableInteractionSource() }
     val panelSource = remember { MutableInteractionSource() }
+    val now by rememberMinuteClock()
     var lookedUp by remember(taskId) { mutableStateOf(false) }
     LaunchedEffect(taskId) { lookedUp = true }
     BackHandler(onBack = onBack)
@@ -118,7 +118,7 @@ fun TaskDetailScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "TKT ${taskId.toString().padStart(4, '0')} · ${LocalDate.now().format(ticketDate).uppercase(Locale.US)}",
+                    "TKT ${taskId.toString().padStart(4, '0')} · ${now.format(ticketDate).uppercase(Locale.US)}",
                     style = monoStyle(12.sp, FontWeight.Medium),
                     color = palette.boardMuted,
                 )
@@ -151,7 +151,7 @@ fun TaskDetailScreen(
                             color = TicketMuted,
                         )
                     }
-                    else -> Ticket(task = task, done = isDone, inProgress = inProgress)
+                    else -> Ticket(task = task, done = isDone, inProgress = inProgress, now = now)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -187,10 +187,11 @@ private fun Ticket(
     task: Task,
     done: Boolean,
     inProgress: Boolean,
+    now: LocalDateTime,
 ) {
     val palette = LocalPalette.current
     val line = task.category?.let { palette.categoryColor(it) } ?: palette.boardGone
-    val overdue = !done && isOverdue(departureOf(task), LocalTime.now().let { it.hour + it.minute / 60f })
+    val overdue = !done && isOverdue(departureOf(task), now.hour + now.minute / 60f, now.toLocalDate())
     val (stamp, stampColor) = when {
         done -> "ARRIVED" to Color(0xFF0057B8)
         inProgress -> "BOARDING" to Color(0xFF007A4D)

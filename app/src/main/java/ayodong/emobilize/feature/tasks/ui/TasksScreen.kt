@@ -92,11 +92,15 @@ import ayodong.emobilize.feature.tasks.domain.BoardFilter
 import ayodong.emobilize.feature.tasks.domain.departureDate
 import ayodong.emobilize.feature.tasks.domain.departureOf
 import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 private val filters = listOf(
@@ -150,11 +154,12 @@ fun TasksScreen(
 ) {
     val palette = LocalPalette.current
     val haptics = LocalHapticFeedback.current
-    val visible = state.visibleTasks()
+    val now by rememberMinuteClock()
+    val today = now.toLocalDate()
+    val visible = state.visibleTasks(today)
     val doneIds = state.doneIds
     val progressIds = state.progressIds
     val doneCount = visible.count { it.id in doneIds }
-    val now by rememberMinuteClock()
     val nowHours = now.hour + now.minute / 60f
     // Board order stays as before: to-do, then in progress, then done, each by deadline.
     val rows = listOf(TaskStatus.Todo, TaskStatus.Progress, TaskStatus.Done).flatMap { status ->
@@ -173,7 +178,6 @@ fun TasksScreen(
     }
     // Upcoming splits the board by departure day (ISO date, null for no divider); the other tabs
     // are one run of rows.
-    val today = LocalDate.now()
     val sections: List<Pair<String?, List<Task>>> = if (state.filter == BoardFilter.Upcoming) {
         rows.groupBy { departureDate(it, today) }
             .toSortedMap(compareBy { it ?: "9999" })
@@ -231,7 +235,7 @@ fun TasksScreen(
                     autoSize = fitTo(11.sp),
                 )
                 Text(
-                    text = LocalDate.now().format(dividerDate).uppercase(Locale.US),
+                    text = today.format(dividerDate).uppercase(Locale.US),
                     style = appStyle(11.sp, FontWeight.Bold, letterSpacing = 1.sp),
                     color = palette.textMuted,
                     maxLines = 1,
@@ -404,13 +408,20 @@ fun TasksScreen(
     }
 }
 
-// Current time, refreshed on each minute boundary so the big clock and the DELAYED states stay true.
+// Current time, refreshed on each minute boundary so the clocks, dates and DELAYED states stay
+// true. The ticker runs only while resumed and reads the time again on resume, since a delay
+// loop can wake late after the phone sleeps.
 @Composable
-private fun rememberMinuteClock(): State<LocalTime> = produceState(LocalTime.now().withSecond(0).withNano(0)) {
-    while (true) {
-        val current = LocalTime.now()
-        delay(((60 - current.second) * 1000L - current.nano / 1_000_000L).coerceAtLeast(1L))
-        value = LocalTime.now().withSecond(0).withNano(0)
+internal fun rememberMinuteClock(): State<LocalDateTime> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return produceState(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val current = LocalDateTime.now()
+                value = current.truncatedTo(ChronoUnit.MINUTES)
+                delay(((60 - current.second) * 1000L - current.nano / 1_000_000L).coerceAtLeast(1L))
+            }
+        }
     }
 }
 
