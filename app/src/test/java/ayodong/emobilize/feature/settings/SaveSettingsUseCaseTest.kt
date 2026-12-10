@@ -104,4 +104,24 @@ class SaveSettingsUseCaseTest {
         assertEquals(SaveResult.LastLine, result)
         assertEquals(Category.defaults, categories.categories.value)
     }
+
+    @Test
+    fun replacingEveryLineWithNewLinesThatReuseTheirCodes() {
+        val school = Category(-1L, "School", Category.lineColors[3], "S")
+        val job = Category(-2L, "Job", Category.lineColors[4], "W")
+        val result = save(
+            AppSettings(defaultCategoryId = school.id),
+            LineEdits(
+                lines = listOf(school, job),
+                deletions = Category.defaults.map { LineDeletion(it.id, replacementId = school.id) },
+            ),
+        )
+
+        assertEquals(SaveResult.Saved, result)
+        val saved = categories.categories.value
+        assertEquals(listOf("School" to "S", "Job" to "W"), saved.map { it.name to it.code })
+        val schoolId = saved.first().id
+        assertEquals(schoolId, settings.settings.value.defaultCategoryId)
+        assertTrue(blocks.isNotEmpty() && blocks.all { it.category.id == schoolId })
+    }
 }

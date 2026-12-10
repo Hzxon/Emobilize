@@ -56,6 +56,14 @@ class SaveSettingsUseCase(
         val savedIds = HashMap<Long, Long>()
         var pending = lines
         pending = applyLines(pending, savedIds)
+        // A new line refused here wants the code of a line about to be deleted. Store it under a free
+        // code first, so the deletions below can always move blocks to it; the loops below restore its code.
+        pending = pending.map { line ->
+            if (!LineEdits.isNew(line)) return@map line
+            val stored = categories.add(line.name, freeCode(lines), line.color) ?: return@map line
+            savedIds[line.id] = stored.id
+            line.copy(id = stored.id)
+        }
         edits.deletions.forEach { deletion ->
             val replacement = deletion.replacementId?.let(savedIds::get)?.let { id ->
                 categories.categories.value.find { it.id == id }
