@@ -1,6 +1,8 @@
 package ayodong.emobilize.core.data.local
 
 import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,14 @@ class LocalStore(context: Context, val scope: CoroutineScope) {
     init {
         scope.launch {
             for (write in writes) {
-                lock.withLock { rows.write() }
+                // A failed write (disk full, corruption) must not end the loop: later writes and flush() depend on it.
+                try {
+                    lock.withLock { rows.write() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("LocalStore", "Write failed", e)
+                }
                 pending.decrementAndGet()
                 onWrite()
             }

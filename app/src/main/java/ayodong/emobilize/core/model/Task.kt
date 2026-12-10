@@ -173,7 +173,7 @@ fun displayTimeToInput(time: String?): String {
     val value = parseDisplayTimeOrNull(time) ?: return ""
     val hours = value.toInt()
     val minutes = ((value - hours) * 60f).roundToInt()
-    return "%02d:%02d".format(hours, minutes)
+    return "%02d:%02d".format(Locale.ROOT, hours, minutes)
 }
 
 fun filterKeyFor(date: String, today: LocalDate = LocalDate.now()): FilterKey = when (date) {
