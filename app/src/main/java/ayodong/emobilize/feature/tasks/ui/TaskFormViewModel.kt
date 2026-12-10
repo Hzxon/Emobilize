@@ -45,16 +45,16 @@ class TaskFormViewModel(
 
     fun canSubmitEdit(): Boolean = draft.canSubmitTask()
 
+    // Add and Edit share one rule; the description is optional, as in the Calendar form.
     fun submitAdd(): Boolean {
-        if (draft.titleError() != null || draft.descriptionError() != null || draft.minutesError() != null) return false
-        if (draft.includeSchedule && draft.scheduleMode == ScheduleMode.Range && !draft.rangeValid()) return false
+        if (!draft.canSubmitTask()) return false
         tasks.add(draft.toTask(System.currentTimeMillis()))
         return true
     }
 
     fun submitEdit(): Boolean {
         val id = taskId ?: return false
-        if (!draft.canSubmitTask() || draft.descriptionError() != null) return false
+        if (!draft.canSubmitTask()) return false
         tasks.update(draft.toTask(id))
         return true
     }

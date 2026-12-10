@@ -124,7 +124,7 @@ fun TaskFormSheet(
                     value = draft.description,
                     onValueChange = { draft.description = it },
                     label = "Description",
-                    error = if (showErrors) draft.descriptionError() else null,
+                    error = null,
                     keyboardType = KeyboardType.Text,
                     singleLine = false,
                     minLines = 3,
@@ -297,7 +297,7 @@ fun TaskFormSheet(
                             // Stays tappable while invalid: the tap is what reveals the field errors.
                             .clickable {
                                 showErrors = true
-                                if (canSubmit && draft.descriptionError() == null) onSubmit()
+                                if (canSubmit) onSubmit()
                             },
                         contentAlignment = Alignment.Center,
                     ) {

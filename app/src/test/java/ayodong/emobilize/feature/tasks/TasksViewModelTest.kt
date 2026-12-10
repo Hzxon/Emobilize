@@ -51,10 +51,28 @@ class TasksViewModelTest {
     }
 
     @Test
-    fun addNeedsADescription() {
+    fun addAndEditAllowAnEmptyDescription() {
+        val add = TaskFormViewModel(tasks, categories, settings, taskId = null)
+        add.draft.name = "No description"
+        assertTrue(add.submitAdd())
+
+        val edit = TaskFormViewModel(tasks, categories, settings, taskId = 7L)
+        edit.draft.description = ""
+        assertTrue(edit.submitEdit())
+    }
+
+    @Test
+    fun addRefusesATimeWithoutADate() {
         val form = TaskFormViewModel(tasks, categories, settings, taskId = null)
-        form.draft.name = "No description"
+        form.draft.name = "Call the dentist"
+        form.draft.description = "Book a check-up"
+        form.draft.includeSchedule = true
+        form.draft.scheduleMode = ScheduleMode.Deadline
+        form.draft.time = "09:30"
+        val before = tasks.board.value.tasks.size
+
         assertFalse(form.submitAdd())
+        assertEquals(before, tasks.board.value.tasks.size)
     }
 
     @Test
