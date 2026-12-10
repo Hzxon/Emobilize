@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.ui.component.FormField
 import ayodong.emobilize.core.ui.form.SectionLabel
@@ -106,7 +108,7 @@ fun TaskFormSheet(
                     value = draft.name,
                     onValueChange = { draft.name = it },
                     label = "Task name",
-                    error = if (showErrors) draft.titleError() else null,
+                    error = if (showErrors) draft.titleError()?.let { stringResource(it) } else null,
                     keyboardType = KeyboardType.Text,
                 )
                 FormField(
@@ -122,7 +124,7 @@ fun TaskFormSheet(
                     value = draft.minutes,
                     onValueChange = { draft.minutes = it },
                     label = "Estimate (minutes)",
-                    error = draft.minutesError(),
+                    error = draft.minutesError()?.let { stringResource(it) },
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
                 )

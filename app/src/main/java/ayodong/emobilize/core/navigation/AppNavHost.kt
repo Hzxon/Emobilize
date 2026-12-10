@@ -5,8 +5,11 @@ import android.provider.Settings
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import ayodong.emobilize.R
 import ayodong.emobilize.core.sync.label
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -169,15 +172,15 @@ fun AppNavHost(shell: ShellViewModel) {
                 if (confirmSignOut) {
                     AlertDialog(
                         onDismissRequest = { confirmSignOut = false },
-                        title = { Text("Sign out without syncing?") },
-                        text = { Text("Sync failed, so ${syncState.pending} unsynced changes on this phone will be discarded.") },
+                        title = { Text(stringResource(R.string.signout_dialog_title)) },
+                        text = { Text(pluralStringResource(R.plurals.signout_dialog_text, syncState.pending, syncState.pending)) },
                         confirmButton = {
                             TextButton(onClick = {
                                 confirmSignOut = false
                                 scope.launch { if (container.sync.signOut(discardUnsynced = true)) signedOut() }
-                            }) { Text("Sign out") }
+                            }) { Text(stringResource(R.string.signout_dialog_confirm)) }
                         },
-                        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+                        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.common_cancel)) } },
                     )
                 }
                 SettingsScreen(
@@ -228,8 +231,8 @@ fun AppNavHost(shell: ShellViewModel) {
                     val haptics = LocalHapticFeedback.current
                     BackHandler { navController.leave() }
                     TaskFormSheet(
-                        title = "Edit Task",
-                        submitLabel = "Save Changes",
+                        title = stringResource(R.string.task_form_edit_title),
+                        submitLabel = stringResource(R.string.common_save_changes),
                         draft = viewModel.draft,
                         categories = categories,
                         canSubmit = viewModel.canSubmitEdit(),
@@ -297,7 +300,7 @@ private fun CalendarFormDestination(
         categories = categories,
         lockType = viewModel.editing,
         canSubmit = viewModel.canSubmit(),
-        submitLabel = if (viewModel.editing) "Save Changes" else "Save",
+        submitLabel = stringResource(if (viewModel.editing) R.string.common_save_changes else R.string.common_save),
         onDismiss = dismiss,
         onSubmit = {
             if (viewModel.submit()) {

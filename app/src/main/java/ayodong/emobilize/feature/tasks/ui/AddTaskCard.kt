@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.model.DateRange
 import ayodong.emobilize.core.model.Priority
@@ -140,7 +142,7 @@ fun AddTaskCard(
                     value = draft.name,
                     onValueChange = { draft.name = it },
                     label = "Title",
-                    error = if (showErrors) draft.titleError() else null,
+                    error = if (showErrors) draft.titleError()?.let { stringResource(it) } else null,
                     keyboardType = KeyboardType.Text,
                     modifier = Modifier
                         .padding(end = 8.dp)
@@ -160,7 +162,7 @@ fun AddTaskCard(
                     value = draft.minutes,
                     onValueChange = { draft.minutes = it },
                     label = "Estimate (minutes)",
-                    error = draft.minutesError(),
+                    error = draft.minutesError()?.let { stringResource(it) },
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done,
                     modifier = Modifier.padding(end = 8.dp),

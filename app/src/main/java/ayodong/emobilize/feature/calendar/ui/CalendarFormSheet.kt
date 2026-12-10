@@ -34,11 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.model.EventType
 import ayodong.emobilize.core.model.Priority
@@ -113,7 +115,7 @@ fun CalendarFormSheet(
                     value = draft.name,
                     onValueChange = { draft.name = it },
                     label = "Title",
-                    error = if (showErrors) draft.titleError() else null,
+                    error = if (showErrors) draft.titleError()?.let { stringResource(it) } else null,
                     keyboardType = KeyboardType.Text,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -233,7 +235,7 @@ private fun EventFields(draft: TaskDraft, categories: List<Category>) {
     }
     if (timeError != null) {
         Text(
-            timeError,
+            stringResource(timeError),
             modifier = Modifier.padding(top = 5.dp),
             style = appStyle(11.sp),
             color = palette.danger,

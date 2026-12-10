@@ -30,10 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.formatInputTime
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.ShadcnRadius
@@ -110,7 +112,7 @@ internal fun DateField(
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            text = value.ifBlank { "Date" },
+            text = value.ifBlank { stringResource(R.string.common_date) },
             style = appStyle(13.sp, FontWeight.SemiBold),
             color = if (value.isBlank()) palette.textMuted else palette.text,
             maxLines = 1,
@@ -135,9 +137,9 @@ internal fun DateField(
                         onValue(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString())
                     }
                     open = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.common_ok)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_cancel)) } },
         ) {
             DatePicker(state = state)
         }
@@ -152,7 +154,7 @@ internal fun TimeField(
     allowClear: Boolean,
     modifier: Modifier = Modifier,
     valid: Boolean = true,
-    placeholder: String = "Time",
+    placeholder: String = stringResource(R.string.common_time),
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
@@ -195,13 +197,13 @@ internal fun TimeField(
                         TextButton(onClick = {
                             onValue("")
                             open = false
-                        }) { Text("Clear") }
+                        }) { Text(stringResource(R.string.common_clear)) }
                     }
-                    TextButton(onClick = { open = false }) { Text("Cancel") }
+                    TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_cancel)) }
                     TextButton(onClick = {
                         onValue("%02d:%02d".format(Locale.ROOT, state.hour, state.minute))
                         open = false
-                    }) { Text("OK") }
+                    }) { Text(stringResource(R.string.common_ok)) }
                 }
             }
         }

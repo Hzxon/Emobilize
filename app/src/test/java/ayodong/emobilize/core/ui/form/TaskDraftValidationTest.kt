@@ -1,5 +1,6 @@
 package ayodong.emobilize.core.ui.form
 
+import ayodong.emobilize.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -28,22 +29,22 @@ class TaskDraftValidationTest {
     @Test
     fun estimateRejectsNonDigits() {
         listOf("12a", "1.5", "-3", " 5", "abc").forEach { value ->
-            assertEquals(value, "Use whole numbers only", minutes(value))
+            assertEquals(value, R.string.form_error_whole_numbers, minutes(value))
         }
     }
 
     @Test
     fun estimateRejectsOutOfRange() {
         listOf("0", "1441", "2000", "99999999999").forEach { value ->
-            assertEquals(value, "Enter 1 to 1440 minutes", minutes(value))
+            assertEquals(value, R.string.form_error_minutes_range, minutes(value))
         }
     }
 
     @Test
     fun eventEndMustBeAfterStart() {
         assertNull(eventTimes("09:00", "10:00"))
-        assertEquals("End time must be after start time", eventTimes("10:00", "09:30"))
-        assertEquals("End time must be after start time", eventTimes("14:00", "14:00"))
+        assertEquals(R.string.form_error_end_before_start, eventTimes("10:00", "09:30"))
+        assertEquals(R.string.form_error_end_before_start, eventTimes("14:00", "14:00"))
     }
 
     @Test

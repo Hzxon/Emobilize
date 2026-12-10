@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.stringResource
+import ayodong.emobilize.R
 import ayodong.emobilize.core.ui.theme.monoStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
@@ -281,7 +283,7 @@ fun RadialMenu(
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(
-                        if (picked != null) "\u2192 ${picked.label.uppercase()}" else "SLIDE TO SELECT",
+                        if (picked != null) stringResource(R.string.radial_picked, stringResource(picked.label).uppercase()) else stringResource(R.string.radial_slide_to_select),
                         style = monoStyle(13.sp, letterSpacing = 1.5.sp),
                         color = if (picked != null) palette.signalInk else palette.signal,
                         maxLines = 1,
@@ -296,6 +298,7 @@ fun RadialMenu(
                     val x = wheelPx / 2f + (reach * sin(radians)).toFloat()
                     val y = wheelPx / 2f + (-reach * cos(radians)).toFloat()
                     val color = dialColor(action)
+                    val actionLabel = stringResource(action.label)
                     Column(
                         modifier = Modifier
                             .offset {
@@ -304,7 +307,7 @@ fun RadialMenu(
                             .size(AppMetrics.nodeSize)
                             .alpha(if (highlighted != null && !on) 0.6f else 1f)
                             .semantics {
-                                contentDescription = action.label
+                                contentDescription = actionLabel
                                 onClick {
                                     onActionState.value(action)
                                     true
@@ -320,7 +323,7 @@ fun RadialMenu(
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
-                            action.label.uppercase(),
+                            actionLabel.uppercase(),
                             style = monoStyle(11.sp, letterSpacing = 1.sp),
                             color = Color.White,
                             textAlign = TextAlign.Center,
@@ -349,6 +352,14 @@ fun RadialMenu(
                 FabFace(progress = { progress.value }, open = menuOpen, tab = tab)
             }
 
+            val fabDescription = stringResource(
+                when {
+                    menuOpen -> R.string.radial_close_actions
+                    tab == NavTab.Tasks -> R.string.radial_go_route_map
+                    else -> R.string.radial_go_departures
+                },
+            )
+            val openActionsLabel = stringResource(R.string.radial_open_actions)
             Box(
                 modifier = Modifier
                     .zIndex(4f)
@@ -360,16 +371,12 @@ fun RadialMenu(
                     }
                     .size(AppMetrics.fabSize)
                     .semantics {
-                        contentDescription = when {
-                            menuOpen -> "Close actions"
-                            tab == NavTab.Tasks -> "Go to Route map"
-                            else -> "Go to Departures"
-                        }
+                        contentDescription = fabDescription
                         onClick {
                             if (menuOpenState.value) onOpenState.value(false) else onSwitchState.value()
                             true
                         }
-                        onLongClick(label = "Open actions") {
+                        onLongClick(label = openActionsLabel) {
                             onOpenState.value(true)
                             true
                         }

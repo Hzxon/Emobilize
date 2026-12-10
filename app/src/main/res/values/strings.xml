@@ -52,4 +52,44 @@
     <string name="notify_channel_reminders">Reminders</string>
     <string name="reminder_notify_due">Due %1$s</string>
     <string name="reminder_notify_starts">Starts %1$s</string>
+
+    <!-- Common -->
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_undo">Undo</string>
+    <string name="common_date">Date</string>
+    <string name="common_time">Time</string>
+    <string name="common_save">Save</string>
+    <string name="common_save_changes">Save Changes</string>
+
+    <!-- Shell and dock -->
+    <string name="header_reminders">Reminders</string>
+    <string name="header_settings">Settings</string>
+    <string name="undo_task_deleted">Task deleted</string>
+    <string name="undo_block_deleted">Block deleted</string>
+    <string name="action_add">Add</string>
+    <string name="action_update">Update</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="radial_picked">\u2192 %1$s</string>
+    <string name="radial_slide_to_select">SLIDE TO SELECT</string>
+    <string name="radial_close_actions">Close actions</string>
+    <string name="radial_go_route_map">Go to Route map</string>
+    <string name="radial_go_departures">Go to Departures</string>
+    <string name="radial_open_actions">Open actions</string>
+    <string name="notify_permission_denied">Reminders stay silent until notifications are allowed in Android settings</string>
+    <string name="signout_dialog_title">Sign out without syncing?</string>
+    <plurals name="signout_dialog_text">
+        <item quantity="one">Sync failed, so %d unsynced change on this phone will be discarded.</item>
+        <item quantity="other">Sync failed, so %d unsynced changes on this phone will be discarded.</item>
+    </plurals>
+    <string name="signout_dialog_confirm">Sign out</string>
+    <string name="task_form_edit_title">Edit Task</string>
+
+    <!-- Form validation -->
+    <string name="form_error_title">Enter a title</string>
+    <string name="form_error_whole_numbers">Use whole numbers only</string>
+    <string name="form_error_minutes_range">Enter 1 to 1440 minutes</string>
+    <string name="form_error_end_before_start">End time must be after start time</string>
 </resources>

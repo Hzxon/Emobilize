@@ -114,12 +114,14 @@ internal fun MainShell(
     // Undo for radial deletes, shown here so it stays up on either tab.
     val undoHost = remember { SnackbarHostState() }
     val undoMessage = shellState.undoMessage
+    val undoText = undoMessage?.let { stringResource(it) }
+    val undoLabel = stringResource(R.string.common_undo)
     LaunchedEffect(undoMessage) {
-        if (undoMessage == null) {
+        if (undoText == null) {
             undoHost.currentSnackbarData?.dismiss()
             return@LaunchedEffect
         }
-        val result = undoHost.showSnackbar(undoMessage, actionLabel = "Undo", duration = SnackbarDuration.Short)
+        val result = undoHost.showSnackbar(undoText, actionLabel = undoLabel, duration = SnackbarDuration.Short)
         if (result == SnackbarResult.ActionPerformed) shell.undo() else shell.dismissUndo()
     }
     BackHandler(enabled = !overlayOpen && detailId != null) { detailId = null }
@@ -163,13 +165,13 @@ internal fun MainShell(
         }
         val headerActions: @Composable () -> Unit = {
             SyncBadge(container.sync)
-            HeaderButton(Icons.Outlined.Notifications, "Reminders", onBoard = false, onClick = openReminders)
-            HeaderButton(Icons.Outlined.Settings, "Settings", onBoard = false, onClick = openSettings)
+            HeaderButton(Icons.Outlined.Notifications, stringResource(R.string.header_reminders), onBoard = false, onClick = openReminders)
+            HeaderButton(Icons.Outlined.Settings, stringResource(R.string.header_settings), onBoard = false, onClick = openSettings)
         }
         val boardHeaderActions: @Composable () -> Unit = {
             SyncBadge(container.sync)
-            HeaderButton(Icons.Outlined.Notifications, "Reminders", onBoard = true, onClick = openReminders)
-            HeaderButton(Icons.Outlined.Settings, "Settings", onBoard = true, onClick = openSettings)
+            HeaderButton(Icons.Outlined.Notifications, stringResource(R.string.header_reminders), onBoard = true, onClick = openReminders)
+            HeaderButton(Icons.Outlined.Settings, stringResource(R.string.header_settings), onBoard = true, onClick = openSettings)
         }
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(

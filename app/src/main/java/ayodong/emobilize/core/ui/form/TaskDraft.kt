@@ -3,6 +3,7 @@ package ayodong.emobilize.core.ui.form
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import ayodong.emobilize.R
 import ayodong.emobilize.core.model.Category
 import ayodong.emobilize.core.model.DateRange
 import ayodong.emobilize.core.model.EventType
@@ -39,18 +40,18 @@ class TaskDraft {
 
     fun rangeValid(): Boolean = rangeIsValid(startDate, startTime, endDate, endTime)
 
-    fun titleError(): String? = if (name.isBlank()) "Enter a title" else null
+    fun titleError(): Int? = if (name.isBlank()) R.string.form_error_title else null
 
-    fun minutesError(): String? = when {
+    fun minutesError(): Int? = when {
         minutes.isEmpty() -> null
-        !minutes.all(Char::isDigit) -> "Use whole numbers only"
-        minutes.toIntOrNull() !in 1..1440 -> "Enter 1 to 1440 minutes"
+        !minutes.all(Char::isDigit) -> R.string.form_error_whole_numbers
+        minutes.toIntOrNull() !in 1..1440 -> R.string.form_error_minutes_range
         else -> null
     }
 
-    fun eventTimeError(): String? =
+    fun eventTimeError(): Int? =
         if (startTime.isNotBlank() && endTime.isNotBlank() && inputToHours(endTime) <= inputToHours(startTime)) {
-            "End time must be after start time"
+            R.string.form_error_end_before_start
         } else {
             null
         }
