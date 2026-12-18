@@ -16,8 +16,8 @@
 │                        PRESENTATION / UI LAYER                         │
 │  EmobilizeApp (NavHost / AppRoute) • RadialDock • RadialMenu           │
 │  SplashScreen • AuthScreen • TasksScreen • TaskDetailScreen            │
-│  CalendarScreen • SettingsScreen • ReminderScreen                      │
-│  ExpandableReminderCard • AddTaskCard • TaskFormSheet                  │
+│  CalendarScreen • SettingsScreen                                       │
+│  AddTaskCard • TaskFormSheet                                           │
 │  TasksViewModel • AuthViewModel                                        │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │ consumes via Compose state
@@ -51,15 +51,9 @@
    - Header hanya menawarkan **Month** dan **Week**. Nilai tersimpan `CalView.Day` ditampilkan sebagai Week.
    - Panah bulan dan tahun di atas menggeser `YearMonth` sekaligus tanggal aktif, sehingga grid dan agenda di bawah ikut berpindah.
    - Tampilan agenda harian tetap sinkron dengan deadline tugas dan blok waktu. Acara (*Event*) dibuka lewat form kalender, bukan form tugas.
-4. **Pengingat (`ReminderScreen`, `ExpandableReminderCard`, `ReminderScheduler`)**:
-   - Lonceng di header membuka rute `reminders`. Judul layar adalah **"Reminders"**.
-   - Kartu dapat diperluas (*expand/collapse*), memuat logo monogram "E", nama tugas, dan label jatuh tempo. Tugas selesai disembunyikan.
-   - **Skema Warna Status Waktu**:
-     - 🟡 **Kuning / Amber** (`palette.prioMedium`): pengingat masih berjalan (`"Due in 30 mins • 04:00 PM"`).
-     - 🔴 **Merah** (`palette.prioHigh`): batas waktu terlewat (`"Deadline passed • 02:00 PM"`).
-   - Aksi di kartu: *Mark as done* mengubah status tugas menjadi Done; *Reschedule* membuka editor tugas atau kalender.
-   - Switch **Push notifications** ada di Settings, bagian NOTIFICATIONS, dan tersimpan di `AppSettings.notificationsEnabled` lewat SharedPreferences. Perubahan berlaku setelah **Save Changes**. Saat mati, layar pengingat menampilkan "Notifications are off. Turn them on to preview reminders."
-   - Notifikasi sistem sungguhan: `ReminderScheduler` memasang alarm exact (`AlarmManager.setExactAndAllowWhileIdle`) untuk tiap tugas dan blok yang punya pengingat, dan `ReminderReceiver` memasang ulang alarm setelah reboot lalu menampilkan notifikasi. Izin `POST_NOTIFICATIONS` diminta; bila ditolak, layar pengingat menampilkan peringatan dengan tombol ke pengaturan Android. Tanpa FCM dan tanpa layanan latar.
+4. **Pengingat (`ReminderScheduler`, `ReminderReceiver`, dan Settings)**:
+   - Switch **Push notifications** ada di Settings, bagian NOTIFICATIONS, dan tersimpan di `AppSettings.notificationsEnabled` lewat SharedPreferences. Perubahan berlaku setelah **Save Changes**.
+   - Notifikasi sistem sungguhan: `ReminderScheduler` memasang alarm exact (`AlarmManager.setExactAndAllowWhileIdle`) untuk tiap tugas dan blok yang punya pengingat, dan `ReminderReceiver` memasang ulang alarm setelah reboot lalu menampilkan notifikasi bergaya Departures. Izin `POST_NOTIFICATIONS` diminta di `MainActivity`; bila ditolak, bagian NOTIFICATIONS di `SettingsScreen` menampilkan peringatan dengan tombol **ALLOW IN SETTINGS** ke pengaturan Android. Tanpa FCM dan tanpa layanan latar.
 5. **Form, keyboard, dan validasi**:
    - Auth (Supabase Auth, email dan password) memakai `KeyboardType.Email` dan `KeyboardType.Password`, dengan cek format email, field wajib, dan password minimal 6 karakter. Tombol *Skip* memakai aplikasi sebagai tamu (data hanya di ponsel).
    - Form tugas punya **Estimate (minutes)** dengan `KeyboardType.Number`. Kosong diizinkan; selain angka ditolak; nilai di luar 1–1440 ditolak dan submit diblokir.

@@ -52,9 +52,6 @@ import ayodong.emobilize.feature.calendar.di.CalendarModule
 import ayodong.emobilize.feature.calendar.ui.CalendarFormSheet
 import ayodong.emobilize.feature.calendar.ui.CalendarFormTarget
 import ayodong.emobilize.feature.calendar.ui.CalendarFormViewModel
-import ayodong.emobilize.feature.reminders.di.RemindersModule
-import ayodong.emobilize.feature.reminders.ui.ReminderScreen
-import ayodong.emobilize.feature.reminders.ui.RemindersViewModel
 import ayodong.emobilize.feature.settings.di.SettingsModule
 import ayodong.emobilize.feature.settings.ui.SettingsScreen
 import ayodong.emobilize.feature.settings.ui.SettingsViewModel
@@ -130,40 +127,16 @@ fun AppNavHost(shell: ShellViewModel) {
             composable(AppRoute.Calendar) {
                 MainShell(navController, NavTab.Calendar, shell)
             }
-            dialog(AppRoute.Reminders, dialogProperties = overlayDialog) {
-                val viewModel: RemindersViewModel = viewModel(factory = RemindersModule.remindersViewModel(container))
+            dialog(AppRoute.Settings, dialogProperties = overlayDialog) {
+                val viewModel: SettingsViewModel = viewModel(factory = SettingsModule.settingsViewModel(container))
                 val state by viewModel.uiState.collectAsState()
+                val scope = rememberCoroutineScope()
                 val context = LocalContext.current
-                // Checked again on resume, so coming back from system settings updates the notice.
                 var systemBlocked by remember { mutableStateOf(false) }
                 LifecycleResumeEffect(Unit) {
                     systemBlocked = !NotificationManagerCompat.from(context).areNotificationsEnabled()
                     onPauseOrDispose {}
                 }
-                ReminderScreen(
-                    tasks = state.tasks,
-                    doneIds = state.doneIds,
-                    blocks = state.blocks,
-                    notificationsEnabled = state.notificationsEnabled,
-                    systemBlocked = systemBlocked,
-                    onOpenSystemSettings = {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                        )
-                    },
-                    onBack = { navController.leave() },
-                    onMarkDone = viewModel::markDone,
-                    onReschedule = { taskId ->
-                        navController.leave()
-                        navController.openEditor(shell, taskId)
-                    },
-                )
-            }
-            dialog(AppRoute.Settings, dialogProperties = overlayDialog) {
-                val viewModel: SettingsViewModel = viewModel(factory = SettingsModule.settingsViewModel(container))
-                val state by viewModel.uiState.collectAsState()
-                val scope = rememberCoroutineScope()
                 val email = container.sync.email
                 val syncState by container.sync.state.collectAsState()
                 var confirmSignOut by remember { mutableStateOf(false) }
@@ -194,6 +167,13 @@ fun AppNavHost(shell: ShellViewModel) {
                         scope.launch {
                             if (email == null || container.sync.signOut()) signedOut() else confirmSignOut = true
                         }
+                    },
+                    notificationsBlocked = systemBlocked,
+                    onOpenNotificationSettings = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                        )
                     },
                 )
             }
