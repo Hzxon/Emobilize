@@ -80,7 +80,7 @@ class SyncManager(
     private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val prefs: SharedPreferences = context.getSharedPreferences(SyncPrefsName, Context.MODE_PRIVATE)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
-    private val work = WorkManager.getInstance(context)
+    private val work by lazy { WorkManager.getInstance(context) }
     private val remote = client?.let(::RemoteDataSource)
     private val _state = MutableStateFlow(SyncState(online = connectivity.activeNetwork != null))
 
@@ -99,7 +99,13 @@ class SyncManager(
             store.scope.launch {
                 // Batches a burst of edits into one sync.
                 requests.debounce(1_000).collect {
-                    if (syncNow()) failures = 0 else retryLater()
+                    if (!syncNow()) {
+                        retryLater()
+                    } else if (failures > 0) {
+                        // Synced again, so the queued SyncWorker would only repeat it.
+                        work.cancelUniqueWork(SyncWorkName)
+                        failures = 0
+                    }
                 }
             }
             store.scope.launch {
@@ -152,13 +158,15 @@ class SyncManager(
     // 30 s, then doubling up to 8 min. Offline, the network callback starts the next sync instead.
     // If the app is closed before then, WorkManager runs SyncWorker once the network is back.
     private fun retryLater() {
-        work.enqueueUniqueWork(
-            SyncWorkName,
-            ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<SyncWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .build(),
-        )
+        if (failures == 0) {
+            work.enqueueUniqueWork(
+                SyncWorkName,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<SyncWorker>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .build(),
+            )
+        }
         failures = minOf(failures + 1, 5)
         retry?.cancel()
         retry = store.scope.launch {
