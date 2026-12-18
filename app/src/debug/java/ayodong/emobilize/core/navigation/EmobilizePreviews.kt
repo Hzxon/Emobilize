@@ -53,7 +53,6 @@ import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.NeutralDark
 import ayodong.emobilize.core.ui.theme.NeutralLight
 import ayodong.emobilize.feature.calendar.ui.CalendarScreen
-import ayodong.emobilize.feature.reminders.ui.ExpandableReminderCard
 import ayodong.emobilize.feature.settings.domain.SaveSettingsUseCase
 import ayodong.emobilize.feature.settings.ui.SettingsScreen
 import ayodong.emobilize.feature.tasks.ui.TaskDetailScreen
@@ -105,30 +104,11 @@ private fun TaskDetailPreview() {
     }
 }
 
-@Preview(name = "Notification", group = "Notifications", device = Devices.PIXEL_6, showBackground = true, backgroundColor = PreviewBackgroundLight)
-@Composable
-private fun NotificationPreview() {
-    ScreenPreview(NeutralLight, NavTab.Tasks, bannerExpanded = false)
-}
-
-@Preview(name = "Notification expanded", group = "Notifications", device = Devices.PIXEL_6, showBackground = true, backgroundColor = PreviewBackgroundLight)
-@Composable
-private fun NotificationExpandedPreview() {
-    ScreenPreview(NeutralLight, NavTab.Tasks, bannerExpanded = true)
-}
-
-@Preview(name = "Notification dark", group = "Notifications", device = Devices.PIXEL_6, showBackground = true, backgroundColor = PreviewBackgroundDark)
-@Composable
-private fun NotificationDarkPreview() {
-    ScreenPreview(NeutralDark, NavTab.Tasks, bannerExpanded = true)
-}
-
 @Composable
 private fun ScreenPreview(
     palette: AppPalette,
     tab: NavTab,
     showSettings: Boolean = false,
-    bannerExpanded: Boolean? = null,
 ) {
     PreviewFrame(palette) {
         val data = remember { PreviewData() }
@@ -215,19 +195,6 @@ private fun ScreenPreview(
                 // The floating key replaces the tab bar; previews keep its space clear.
                 androidx.compose.foundation.layout.Spacer(
                     Modifier.height(ayodong.emobilize.core.ui.theme.AppMetrics.navHeight),
-                )
-            }
-            if (bannerExpanded != null) {
-                ExpandableReminderCard(
-                    title = previewReminder.name,
-                    onMarkDone = {},
-                    onReschedule = {},
-                    initiallyExpanded = bannerExpanded,
-                    dueLabel = "Due in 30 mins • Today, 4 PM",
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .zIndex(2f)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
                 )
             }
             if (settingsOpen) {

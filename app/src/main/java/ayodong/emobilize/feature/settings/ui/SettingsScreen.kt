@@ -86,6 +86,8 @@ fun SettingsScreen(
     accountEmail: String? = null,
     syncLabel: String = stringResource(R.string.sync_label_local_only),
     onAccount: () -> Unit = {},
+    notificationsBlocked: Boolean = false,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     var draftSettings by remember(appSettings) { mutableStateOf(appSettings) }
@@ -195,6 +197,31 @@ fun SettingsScreen(
                             draftSettings = draftSettings.copy(notificationsEnabled = enabled)
                         },
                     )
+                }
+                if (draftSettings.notificationsEnabled && notificationsBlocked) {
+                    Spacer(Modifier.height(14.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, palette.danger)
+                            .padding(12.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.reminders_blocked),
+                            style = appStyle(13.sp, FontWeight.Medium),
+                            color = palette.danger,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            stringResource(R.string.reminders_allow_in_settings),
+                            modifier = Modifier
+                                .border(1.dp, palette.text)
+                                .clickable(onClick = onOpenNotificationSettings)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            style = appStyle(12.sp, FontWeight.SemiBold),
+                            color = palette.text,
+                        )
+                    }
                 }
             }
 
