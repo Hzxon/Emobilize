@@ -3,4 +3,11 @@
     <color name="shadcn_background">#FFFFFFFF</color>
     <color name="shadcn_background_dark">#FF0A0A0A</color>
     <color name="emobilize_icon_background">#FFE8E8E8</color>
+    <color name="notif_board">#FF111214</color>
+    <color name="notif_board_rule">#FF2A2C31</color>
+    <color name="notif_board_text">#FFFFFFFF</color>
+    <color name="notif_board_muted">#FFA9ACB3</color>
+    <color name="notif_board_gone">#FF8A8D93</color>
+    <color name="notif_signal">#FFFFD400</color>
+    <color name="notif_signal_ink">#FF111214</color>
 </resources>

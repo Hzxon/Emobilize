@@ -84,4 +84,10 @@ class BoardFilterTest {
         assertEquals(past, boardTasks(past, BoardFilter.Today, today))
         assertTrue(boardTasks(past, BoardFilter.Upcoming, today).isEmpty())
     }
+
+    @Test
+    fun pastTasksDoNotShowInUpcoming() {
+        val past = Task(62, "Old task", null, today.minusDays(5))
+        assertTrue(boardTasks(listOf(past), BoardFilter.Upcoming, today).isEmpty())
+    }
 }

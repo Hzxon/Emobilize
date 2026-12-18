@@ -15,7 +15,7 @@ class RowMappingTest {
         TaskRow(id, "t$id", null, date, null, priority, null, null, null, null, eventType, null, reminder, "", null, "Todo", 1)
 
     private fun block(id: Long, date: String, reminder: String = "None") =
-        BlockRow(id, date, "b$id", 9f, 10f, lines.first().id, reminder, 1)
+        BlockRow(id, date, "b$id", 9f, 10f, lines.first().id, reminder, updatedAt = 1)
 
     @Test
     fun malformedTaskRowsDoNotCrashTheBoard() {

@@ -13,6 +13,8 @@ import ayodong.emobilize.core.model.ReminderOption
 import ayodong.emobilize.core.model.Task
 import ayodong.emobilize.core.model.TaskStatus
 import ayodong.emobilize.core.model.TimeBlock
+import ayodong.emobilize.core.model.decodeDaysOfWeek
+import ayodong.emobilize.core.model.encodeDaysOfWeek
 import java.time.LocalDate
 
 // Room-backed repositories. Each reuses the in-memory repository's rules for its state and
@@ -150,13 +152,26 @@ internal fun schedule(live: List<BlockRow>, lines: List<Category>): Map<LocalDat
             end = row.end,
             category = lines.find { it.id == row.categoryId } ?: lines.first(),
             reminder = enumOrNull<ReminderOption>(row.reminder) ?: ReminderOption.None,
+            daysOfWeek = decodeDaysOfWeek(row.daysOfWeek),
+            endDate = row.endDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         )
     }
 
 private fun Category.toRow(updatedAt: Long) = CategoryRow(id, name, color, code, updatedAt)
 
 private fun TimeBlock.toRow(date: LocalDate, updatedAt: Long) =
-    BlockRow(id, date.toString(), title, start, end, category.id, reminder.name, updatedAt)
+    BlockRow(
+        id = id,
+        date = date.toString(),
+        title = title,
+        start = start,
+        end = end,
+        categoryId = category.id,
+        reminder = reminder.name,
+        daysOfWeek = encodeDaysOfWeek(daysOfWeek),
+        endDate = endDate?.toString(),
+        updatedAt = updatedAt,
+    )
 
 private fun Task.toRow(status: TaskStatus, updatedAt: Long) = TaskRow(
     id = id,

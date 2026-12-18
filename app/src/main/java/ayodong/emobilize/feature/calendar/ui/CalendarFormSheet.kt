@@ -36,6 +36,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -59,6 +61,9 @@ import ayodong.emobilize.core.ui.theme.appStyle
 import ayodong.emobilize.core.ui.theme.at
 import ayodong.emobilize.core.ui.theme.categoryColor
 import ayodong.emobilize.core.ui.theme.priorityColor
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -152,30 +157,26 @@ fun CalendarFormSheet(
                 when (draft.eventType) {
                     EventType.Event -> EventFields(draft, categories)
                     EventType.Task -> TaskFields(draft, categories)
-                    EventType.RegularSchedule -> {
-                        CategoryPicker(draft, categories)
-                        Spacer(Modifier.height(14.dp))
-                        BlockFields(draft)
-                    }
+                    EventType.RegularSchedule -> RegularScheduleFields(draft, categories)
                 }
                 if (draft.eventType == EventType.Event || draft.eventType == EventType.RegularSchedule) {
                     Spacer(Modifier.height(18.dp))
                     ReminderPicker(draft)
                 }
                 if (showErrors) {
-                    val scheduleError = when (draft.eventType) {
-                        EventType.Event -> if (draft.date.isBlank()) R.string.form_choose_date else null
+                    val scheduleError: String? = when (draft.eventType) {
+                        EventType.Event -> if (draft.date.isBlank()) stringResource(R.string.form_choose_date) else null
                         EventType.Task -> when {
-                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Deadline && draft.date.isBlank() -> R.string.form_choose_date
-                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Range && !draft.rangeValid() -> R.string.form_error_end_before_start
+                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Deadline && draft.date.isBlank() -> stringResource(R.string.form_choose_date)
+                            draft.includeSchedule && draft.scheduleMode == ScheduleMode.Range && !draft.rangeValid() -> stringResource(R.string.form_error_end_before_start)
                             else -> null
                         }
-                        EventType.RegularSchedule -> if (!draft.rangeValid()) R.string.calendar_form_block_time_error else null
+                        EventType.RegularSchedule -> draft.regularScheduleError()
                     }
                     if (scheduleError != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            stringResource(scheduleError),
+                            scheduleError,
                             style = appStyle(12.sp, FontWeight.Medium),
                             color = errorInk(palette),
                         )
@@ -330,6 +331,126 @@ private fun TaskFields(draft: TaskDraft, categories: List<Category>) {
     } else {
         ScheduleFields(draft)
     }
+}
+
+@Composable
+private fun RegularScheduleFields(draft: TaskDraft, categories: List<Category>) {
+    val palette = LocalPalette.current
+    val daysError = draft.scheduleDaysError()
+    val timeError = draft.scheduleTimeError()
+    val dateError = draft.scheduleDateError()
+
+    SectionLabel("Repeat on")
+    Row(
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .border(2.dp, palette.text),
+    ) {
+        DayOfWeek.entries.forEachIndexed { index, day ->
+            val active = day in draft.daysOfWeek
+            if (index > 0) Box(Modifier.width(2.dp).height(44.dp).background(palette.text))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .background(if (active) palette.primary else palette.card)
+                    .clickable {
+                        draft.daysOfWeek = if (active) draft.daysOfWeek - day else draft.daysOfWeek + day
+                    }
+                    .semantics { selected = active },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    day.getDisplayName(TextStyle.SHORT, Locale.US).uppercase(Locale.US),
+                    style = appStyle(10.sp, FontWeight.ExtraBold, letterSpacing = 0.5.sp),
+                    color = if (active) palette.onFilled else palette.text,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+    if (daysError != null) {
+        Text(
+            daysError,
+            modifier = Modifier.padding(top = 5.dp),
+            style = appStyle(11.sp),
+            color = palette.danger,
+        )
+    }
+
+    Spacer(Modifier.height(16.dp))
+    SectionLabel("Time")
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TimeField(
+            value = draft.startTime,
+            onValue = { draft.startTime = it },
+            allowClear = false,
+            valid = timeError == null,
+            placeholder = "Start",
+            modifier = Modifier.weight(1f),
+        )
+        TimeField(
+            value = draft.endTime,
+            onValue = { draft.endTime = it },
+            allowClear = false,
+            valid = timeError == null,
+            placeholder = "End",
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (timeError != null) {
+        Text(
+            timeError,
+            modifier = Modifier.padding(top = 5.dp),
+            style = appStyle(11.sp),
+            color = palette.danger,
+        )
+    }
+
+    Spacer(Modifier.height(16.dp))
+    SectionLabel("Dates")
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DateField(
+            value = draft.startDate,
+            onValue = { draft.startDate = it },
+            allowPast = true,
+            placeholder = "Start date",
+            modifier = Modifier.weight(1f),
+        )
+        DateField(
+            value = draft.scheduleEndDate,
+            onValue = { draft.scheduleEndDate = it },
+            minIso = draft.startDate,
+            valid = dateError == null,
+            allowClear = true,
+            placeholder = "No end date",
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Text(
+        "Repeats weekly from start date. Leave end date empty to repeat forever.",
+        modifier = Modifier.padding(top = 5.dp),
+        style = appStyle(11.sp),
+        color = palette.textMuted,
+    )
+    if (dateError != null) {
+        Text(
+            dateError,
+            modifier = Modifier.padding(top = 4.dp),
+            style = appStyle(11.sp),
+            color = palette.danger,
+        )
+    }
+
+    Spacer(Modifier.height(18.dp))
+    CategoryPicker(draft, categories)
 }
 
 @Composable
