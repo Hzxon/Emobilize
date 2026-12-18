@@ -14,13 +14,12 @@ import ayodong.emobilize.MainActivity
 import ayodong.emobilize.R
 import java.util.Locale
 
-/** Posts a due reminder, and on boot sets every alarm again. */
+/** Posts a due reminder, and sets every alarm again. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            (context.applicationContext as EmobilizeApplication).container.reminders.reschedule()
-            return
-        }
+        // A reboot clears every alarm, and a weekly block that just fired needs its next one.
+        (context.applicationContext as EmobilizeApplication).container.reminders.reschedule()
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(ReminderScheduler.Channel, context.getString(R.string.notify_channel_reminders), NotificationManager.IMPORTANCE_HIGH),
