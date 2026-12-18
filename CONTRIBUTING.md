@@ -69,6 +69,17 @@ Gradle tidak tahu letak Android SDK. Pilih salah satu:
 
 Jangan commit `local.properties`.
 
+### Login gagal "Can't reach the server" dan tidak ada sync
+
+Build dibuat tanpa key Supabase, jadi aplikasi berjalan offline saja. Tambahkan dua baris ini ke `local.properties`, lalu build ulang:
+
+```
+supabase.url=https://<project-ref>.supabase.co
+supabase.key=sb_publishable_...
+```
+
+Ambil keduanya dari dashboard Supabase, menu **Project Settings**. Pakai publishable key, jangan service_role key.
+
 ### Android SDK Platform 37 tidak ditemukan
 
 Proyek memakai `compileSdk 37`. Buka **Tools > SDK Manager**, centang **Android API 37** di tab **SDK Platforms**, lalu **Apply**.
