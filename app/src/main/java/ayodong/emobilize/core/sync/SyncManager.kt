@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
@@ -121,12 +122,27 @@ class SyncManager(
             }
             connectivity.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
+                    private var validated = false
+
                     override fun onAvailable(network: Network) {
+                        validated = false
                         _state.update { it.copy(online = true) }
                         requestSync()
                     }
 
-                    override fun onLost(network: Network) = _state.update { it.copy(online = false) }
+                    // The sync started by onAvailable can fail while Android still checks the
+                    // network, so sync again once internet access is confirmed. Online stays tied to
+                    // onAvailable: some networks never report validated yet reach Supabase fine.
+                    override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                        val nowValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                        if (nowValidated && !validated) requestSync()
+                        validated = nowValidated
+                    }
+
+                    override fun onLost(network: Network) {
+                        validated = false
+                        _state.update { it.copy(online = false) }
+                    }
                 },
             )
         }
