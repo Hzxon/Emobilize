@@ -1,6 +1,5 @@
 EMOBILIZE - Mobile Task & Schedule Management
-IF570L Lab Mobile Application Programming - Ujian Tengah Semester
-(Laporan UTS, diperbarui mengikuti kode saat ini. Rincian arsitektur dan sinkronisasi ada di ARCHITECTURE.md.)
+IF570L Lab Mobile Application Programming - Ujian Akhir Semester
 
 
 a. DESKRIPSI SINGKAT APLIKASI
@@ -15,25 +14,26 @@ Pengaturan aplikasi disimpan di SharedPreferences.
 
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        PRESENTATION / UI LAYER                         │
-│  EmobilizeApp (NavHost / AppRoute) • RadialDock • RadialMenu           │
+│  AppNavHost • MainShell • AppRoute • RadialDock • RadialMenu           │
 │  SplashScreen • AuthScreen • TasksScreen • TaskDetailScreen            │
-│  CalendarScreen • SettingsScreen • ReminderScreen                      │
-│  ExpandableReminderCard • AddTaskCard • TaskFormSheet                  │
-│  TasksViewModel • AuthViewModel                                        │
+│  CalendarScreen • SettingsScreen • AddTaskCard • TaskFormSheet         │
+│  CalendarFormSheet • ViewModels (Tasks, Calendar, Auth, Settings,      │
+│  Shell)                                                                │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │ consumes via Compose state
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │                             DOMAIN LAYER                               │
-│  Models: Task, Calendar, TimeBlock, Category, Priority, ReminderOption │
-│          AppSettings (termasuk notificationsEnabled)                   │
-│  UseCases: Task, Schedule, Auth, Category & Settings                   │
+│  Models: Task, TimeBlock, Category, Priority, ReminderOption,          │
+│          AppSettings                                                   │
+│  Domain: Repositories, BoardFilter, AuthUseCases, SaveSettingsUseCase  │
 └───────────────────────────────────▲────────────────────────────────────┘
                                     │ implemented by
 ┌───────────────────────────────────┴────────────────────────────────────┐
 │                           DATA & DI LAYER                              │
 │  AppContainer (Composition Root)                                       │
-│  Room*Repository (Room) • SyncManager • RemoteDataSource (Supabase)    │
-│  ReminderScheduler (AlarmManager)                                      │
+│  Room*Repository (EmobilizeDatabase) • SyncManager • SyncWorker        │
+│  RemoteDataSource (Supabase Postgrest & Auth)                          │
+│  ReminderScheduler & ReminderReceiver (AlarmManager)                   │
 │  PreferencesAppSettingsRepository (SharedPreferences)                  │
 └────────────────────────────────────────────────────────────────────────┘
 
@@ -54,37 +54,40 @@ Fitur utama:
      menampilkan status, kategori, prioritas, jadwal, pengingat, serta
      estimasi.
 
-3. Kalender (CalendarScreen)
+3. Kalender (CalendarScreen, CalendarFormSheet)
    - Tampilan Month dan Week.
    - Panah bulan/tahun memindahkan grid dan agenda sekaligus.
    - Agenda harian sinkron dengan deadline tugas dan blok waktu. Event
-     diedit lewat form kalender.
+     dan jadwal rutin (Regular Schedule) dibuat dan diedit lewat
+     CalendarFormSheet.
+   - Regular Schedule mendukung pengulangan hari dalam seminggu
+     (daysOfWeek) dengan tanggal mulai dan tanggal berakhir opsional.
 
-4. Pengingat (ReminderScreen, ExpandableReminderCard, ReminderScheduler)
-   - Ikon lonceng di header membuka layar "Reminders".
-   - Kartu pengingat bisa dibuka-tutup dan berisi logo, nama tugas, dan
-     label jatuh tempo. Tugas yang sudah selesai disembunyikan.
-   - Kuning: pengingat masih berjalan. Merah: batas waktu terlewat.
-   - Aksi di kartu: "Mark as done" mengubah status menjadi Done,
-     "Reschedule" membuka editor tugas atau kalender.
-   - Sakelar Push notifications ada di Settings, bagian NOTIFICATIONS.
-     Saat mati, layar pengingat menampilkan pesan bahwa notifikasi
-     sedang nonaktif.
+4. Pengingat dan notifikasi sistem (ReminderScheduler, ReminderReceiver)
    - Notifikasi sistem sungguhan: ReminderScheduler memasang alarm
-     AlarmManager (exact) untuk tiap tugas dan blok yang punya
-     pengingat, dan ReminderReceiver memasang ulang alarm setelah
-     reboot. Izin POST_NOTIFICATIONS diminta; bila ditolak, layar
-     pengingat memberi peringatan dan tombol ke pengaturan Android.
+     AlarmManager (setExactAndAllowWhileIdle) untuk tiap tugas dan blok
+     yang punya pengingat, dan ReminderReceiver memasang ulang alarm
+     setelah reboot lalu menampilkan notifikasi bergaya Departures
+     (layout collapsed dan expanded). Tanpa FCM dan tanpa layanan latar.
+   - Sakelar Push notifications ada di SettingsScreen bagian
+     NOTIFICATIONS dan tersimpan di AppSettings.notificationsEnabled.
+   - Izin POST_NOTIFICATIONS diminta di MainActivity dan saat sakelar
+     dinyalakan; bila ditolak, bagian NOTIFICATIONS di SettingsScreen
+     menampilkan peringatan dan tombol ALLOW IN SETTINGS ke pengaturan
+     Android.
 
-5. Form, keyboard, dan validasi
+5. Form, keyboard, dan validasi (TaskDraft)
    - Login/Register (Supabase Auth, email dan password) memakai
      keyboard email dan password, dengan cek format email, field wajib,
      dan password minimal 6 karakter. Tombol Skip memakai aplikasi
      sebagai tamu (data hanya di ponsel).
-   - Form tugas: judul dan deskripsi wajib diisi; field "Estimate
+   - Form tugas: judul wajib diisi (deskripsi opsional); field "Estimate
      (minutes)" memakai keyboard angka, hanya menerima bilangan bulat
      1-1440, dan boleh dikosongkan.
    - Event ditolak bila waktu selesai tidak setelah waktu mulai.
+   - Regular Schedule mewajibkan minimal satu hari dipilih, waktu selesai
+     setelah waktu mulai, serta tanggal selesai tidak sebelum tanggal
+     mulai.
    - Pesan error tampil di bawah field dan penyimpanan diblokir sampai
      form valid.
 
@@ -100,9 +103,9 @@ Fitur utama:
      (tombstone, deleted = true).
    - SyncManager menyinkronkan otomatis (setelah login, setelah
      perubahan lokal, saat jaringan kembali, dan percobaan ulang
-     bertahap). Bila aplikasi sudah ditutup, WorkManager menjalankan
-     sync begitu jaringan tersambung. Konflik: last-writer-wins per
-     baris.
+     bertahap). Bila aplikasi sudah ditutup, SyncWorker (WorkManager)
+     menjalankan sync begitu jaringan tersambung. Konflik:
+     last-writer-wins per baris.
    - Tarik data bersifat delta menurut server_updated_at dengan paging
      keyset; tarik ulang penuh bila sync terakhir lebih dari 60 hari.
      Tombstone yang sudah tersinkron dihapus permanen setelah 60 hari.
@@ -124,14 +127,16 @@ Pembagian tugas
 Kode dibagi per area tanggung jawab, sehingga tiap anggota memegang
 bagian aplikasi yang berbeda dan konflik saat penggabungan kode bisa
 dihindari:
-- Presentasi dan navigasi (Louis): NavHost dan AppRoute, menu radial,
-  TasksScreen, dan TasksViewModel.
-- Logika domain dan pengaturan (Stevent): model domain, use case tugas
-  dan jadwal, SettingsScreen, AppSettings, dan Category.
+- Presentasi dan navigasi (Louis): AppNavHost, MainShell, AppRoute, menu
+  radial, TasksScreen, CalendarScreen, dan ViewModel terkait.
+- Logika domain dan pengaturan (Stevent): model domain, AuthUseCases,
+  SaveSettingsUseCase, SettingsScreen, AppSettings, dan Category.
 - Repositori, build, dan data (Jiro): repositori GitHub, alur branch
-  Git, konfigurasi Gradle, CI, serta repositori data.
-- Desain sistem, komponen, dan QA (Kurniawan): aset branding, kartu
-  pengingat notifikasi, pengecekan token tema, dan Compose Preview.
+  Git, konfigurasi Gradle, CI, Room, SyncManager, SyncWorker, dan
+  ReminderScheduler.
+- Desain sistem, komponen, dan QA (Kurniawan): aset branding
+  (EmobilizeLogo), komponen UI form dan notifikasi, pengecekan token
+  tema, dan Compose Preview (EmobilizePreviews).
 
 Sistem kerja
 - Seluruh kode ada di satu repositori GitHub (Hzxon/Emobilize).
@@ -144,7 +149,7 @@ Sistem kerja
 - Settings memakai draf di layar dan baru disimpan ke AppSettings saat
   tombol "Save Changes" ditekan.
 - Setiap perubahan dicek dengan build dan tes unit tanpa error
-  (gradlew :app:compileDebugKotlin :app:testDebugUnitTest).
+  (.\gradlew.bat :app:compileDebugKotlin :app:testDebugUnitTest).
 - Tampilan diperiksa dalam mode terang dan gelap lewat Compose Preview
   di Android Studio dan di emulator.
 
@@ -152,52 +157,55 @@ Sistem kerja
 d. TUGAS / KONTRIBUSI SPESIFIK TIAP ANGGOTA
 
 1. Louis Alexander Putra Andreas (Lead Developer, UI & Navigation)
-   - Merancang navigasi aplikasi dengan NavHost (AppRoute.kt): layar
-     Tasks dan Calendar serta dialog Settings, AddTask, dan EditTask.
+   - Merancang navigasi aplikasi dengan NavHost (AppNavHost.kt,
+     MainShell.kt, AppRoute.kt): layar Tasks dan Calendar serta dialog
+     Settings, AddTask, dan EditTask.
    - Membangun daftar tugas (TasksScreen.kt, TasksViewModel.kt): filter
      waktu, pengelompokan status, dan seleksi tugas.
    - Membuat menu radial (RadialMenu.kt, RadialDock.kt) dengan animasi
      pegas, rotasi ikon, dan deteksi gestur sentuh.
-   - Membuat form tambah tugas cepat (AddTaskCard.kt) dan layar detail
-     tugas (TaskDetailScreen.kt).
-   - Membuat rute pengingat (ReminderScreen.kt) dari lonceng header.
+   - Membuat form tambah tugas cepat (AddTaskCard.kt), edit tugas
+     (TaskFormSheet.kt), form kalender (CalendarFormSheet.kt), dan
+     layar detail tugas (TaskDetailScreen.kt).
    - Menyederhanakan kalender menjadi Month/Week dan menghubungkan panah
-     bulan/tahun ke grid dan tanggal aktif.
-   - Memindahkan sakelar push notification ke Settings.
+     bulan/tahun ke grid serta tanggal aktif.
+   - Memindahkan sakelar push notification serta pemulihan izin
+     notifikasi ke SettingsScreen.
 
 2. Stevent Richardo Putra (Domain & Settings Engineer)
-   - Membangun layar Settings (SettingsScreen.kt): tema System/Light/
-     Dark, awal minggu kalender, kategori dan prioritas default,
-     sakelar notifikasi, serta editor nama dan warna kategori.
-   - Membangun use case domain (TaskUseCases.kt, ScheduleUseCases.kt):
-     ambil, tambah, ubah, hapus, ubah status tugas, serta tambah dan
-     hapus blok waktu.
-   - Menulis logika jadwal: urutan deadline (deadlineRank), validasi
-     rentang waktu (rangeIsValid), dan deteksi tugas terlewat
-     (isOverdue).
+   - Membangun layar Settings (SettingsScreen.kt, SettingsViewModel.kt):
+     tema System/Light/Dark, awal minggu kalender, kategori dan prioritas
+     default, sakelar notifikasi, serta editor nama dan warna kategori.
+   - Membangun use case domain (SaveSettingsUseCase.kt, AuthUseCases.kt)
+     serta kontrak repositori (Repositories.kt) dan filter papan
+     (BoardFilter.kt).
+   - Menulis logika jadwal dan tugas (Task.kt, Calendar.kt): urutan
+     deadline (deadlineRank), validasi rentang waktu (rangeIsValid),
+     deteksi tugas terlewat (isOverdue), dan pengulangan jadwal rutin.
 
 3. Jiro Nathan Lee (Repository, Build & Data)
    - Menyiapkan dan merapikan repositori GitHub, branch, dan .gitignore.
    - Mengonfigurasi Gradle (compileSdk 37, minSdk 28, Java 11) dan
      build otomatis CI (ci.yml).
-   - Membuat repositori data (InMemoryTaskRepository.kt,
-     InMemoryScheduleRepository.kt), yang kini menjadi lapisan state
-     di atas Room (RoomRepositories.kt).
-   - Menambah data contoh (SampleData.kt), yang kini hanya dipakai
-     tes.
-   - Menambah field Estimate (minutes) dengan validasi angka, cek waktu
-     selesai Event, data contoh yang lebih lengkap, serta memperbaiki
-     tap yang tembus ke tab tersembunyi dan tombol back.
+   - Mengimplementasikan lapisan penyimpanan Room (EmobilizeDatabase.kt,
+     LocalStore.kt, RoomRepositories.kt) di atas repositori in-memory
+     (InMemoryTaskRepository.kt, InMemoryScheduleRepository.kt,
+     InMemoryCategoryRepository.kt).
+   - Mengimplementasikan sinkronisasi Supabase (SyncManager.kt,
+     SyncMerge.kt, SyncWorker.kt, RemoteDataSource.kt) dan penjadwalan
+     alarm pengingat (ReminderScheduler.kt, ReminderReceiver.kt).
+   - Menambah validasi form (TaskDraft.kt) untuk field Estimate (minutes)
+     dan waktu selesai Event.
 
 4. Kurniawan (Design System, Components & QA)
-   - Membuat kartu pengingat notifikasi yang bisa dibuka-tutup
-     (ExpandableReminderCard.kt), dengan info deadline, tombol "Mark as
-     done" dan "Reschedule", serta warna kuning/merah sesuai status.
-   - Merancang logo monogram "E" (ic_emobilize_logo.xml) dan
-     memasangnya di ikon launcher serta layar splash.
-   - Memeriksa konsistensi token desain (warna, tipografi Inter Tight,
-     ShadcnRadius) dan menyusun @Preview untuk mode terang/gelap dan
-     kartu terbuka/tertutup.
+   - Merancang identitas merek dan logo monogram "E" (EmobilizeLogo.kt,
+     drawable logo light/dark, serta ikon launcher).
+   - Menyusun layout notifikasi Departures collapsed dan expanded
+     (notification_departure_collapsed.xml,
+     notification_departure_expanded.xml) serta komponen form dan UI.
+   - Memeriksa konsistensi token desain (Palette.kt, Type.kt,
+     Metrics.kt, Shadcn.kt) dan menyusun @Preview untuk mode terang/gelap
+     (EmobilizePreviews.kt).
 
 
 e. MENJALANKAN DARI SOURCE CODE
