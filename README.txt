@@ -100,7 +100,9 @@ Fitur utama:
      (tombstone, deleted = true).
    - SyncManager menyinkronkan otomatis (setelah login, setelah
      perubahan lokal, saat jaringan kembali, dan percobaan ulang
-     bertahap). Konflik: last-writer-wins per baris.
+     bertahap). Bila aplikasi sudah ditutup, WorkManager menjalankan
+     sync begitu jaringan tersambung. Konflik: last-writer-wins per
+     baris.
    - Tarik data bersifat delta menurut server_updated_at dengan paging
      keyset; tarik ulang penuh bila sync terakhir lebih dari 60 hari.
      Tombstone yang sudah tersinkron dihapus permanen setelah 60 hari.

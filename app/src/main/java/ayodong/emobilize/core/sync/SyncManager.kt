@@ -9,6 +9,11 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import ayodong.emobilize.R
 import ayodong.emobilize.core.data.local.LocalStore
 import ayodong.emobilize.core.data.local.RoomCategoryRepository
@@ -75,7 +80,8 @@ fun SyncState.label(): String = when (status) {
  *
  * Conflicts: last write wins per row, by updatedAt. A delete is a write too (deleted = true), so a
  * newer delete beats an older edit and the other way round. Rows are keyed by (user_id, id) and
- * pushed with upsert, so repeating a sync never duplicates a row. A failed sync retries with backoff.
+ * pushed with upsert, so repeating a sync never duplicates a row. A failed sync retries with backoff,
+ * and through WorkManager when the app is closed.
  */
 @OptIn(FlowPreview::class)
 class SyncManager(
@@ -89,6 +95,7 @@ class SyncManager(
     private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val prefs: SharedPreferences = context.getSharedPreferences(SyncPrefsName, Context.MODE_PRIVATE)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val work = WorkManager.getInstance(context)
     private val remote = client?.let(::RemoteDataSource)
     private val _state = MutableStateFlow(SyncState(online = connectivity.activeNetwork != null))
 
@@ -107,10 +114,7 @@ class SyncManager(
             store.scope.launch {
                 // Batches a burst of edits into one sync.
                 requests.debounce(1_000).collect {
-                    _state.update { it.copy(running = true) }
-                    val ok = runCatching { sync() }.onFailure { Log.w(Tag, "Sync failed", it) }.isSuccess
-                    _state.update { it.copy(running = false, failed = !ok) }
-                    if (ok) failures = 0 else retryLater()
+                    if (syncNow()) failures = 0 else retryLater()
                 }
             }
             store.scope.launch {
@@ -152,8 +156,24 @@ class SyncManager(
         requests.tryEmit(Unit)
     }
 
+    /** Runs one sync and reports whether it worked. SyncWorker calls it too; the store lock keeps the two apart. */
+    suspend fun syncNow(): Boolean {
+        _state.update { it.copy(running = true) }
+        val ok = runCatching { sync() }.onFailure { Log.w(Tag, "Sync failed", it) }.isSuccess
+        _state.update { it.copy(running = false, failed = !ok) }
+        return ok
+    }
+
     // 30 s, then doubling up to 8 min. Offline, the network callback starts the next sync instead.
+    // If the app is closed before then, WorkManager runs SyncWorker once the network is back.
     private fun retryLater() {
+        work.enqueueUniqueWork(
+            SyncWorkName,
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build(),
+        )
         failures = minOf(failures + 1, 5)
         retry?.cancel()
         retry = store.scope.launch {
@@ -293,6 +313,7 @@ class SyncManager(
     private companion object {
         const val Tag = "SyncManager"
         const val SyncPrefsName = "emobilize_sync"
+        const val SyncWorkName = "sync"
         const val KeyUserId = "user_id"
         const val KeyLastSyncWallClock = "last_sync_wall_clock"
         const val KeyCursorCategories = "cursor_categories"

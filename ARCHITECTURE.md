@@ -46,7 +46,8 @@ Risiko: kalau tulisan ke Room gagal (misalnya disk penuh), error hanya dicatat d
 1. setelah login atau sesi dipulihkan,
 2. satu detik setelah rangkaian perubahan lokal (debounce),
 3. saat jaringan kembali (`ConnectivityManager.registerDefaultNetworkCallback`), dan sekali lagi saat Android memastikan jaringan itu bisa mengakses internet (`NET_CAPABILITY_VALIDATED`), karena sync pertama bisa gagal selagi jaringan masih diperiksa,
-4. setelah gagal, dicoba lagi 30 detik kemudian, lalu dua kali lipat sampai 8 menit, selama perangkat online.
+4. setelah gagal, dicoba lagi 30 detik kemudian, lalu dua kali lipat sampai 8 menit, selama perangkat online,
+5. setelah gagal, WorkManager juga mengantrekan `SyncWorker` dengan syarat jaringan tersambung, jadi perubahan offline tetap terkirim walaupun aplikasi sudah ditutup sebelum percobaan ulang.
 
 Setiap sync (delta sync):
 
