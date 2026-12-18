@@ -1,7 +1,7 @@
 package ayodong.emobilize.feature.calendar
 
 import ayodong.emobilize.core.data.FakeAppSettingsRepository
-import ayodong.emobilize.core.data.FakeCategoryRepository
+import ayodong.emobilize.core.data.InMemoryCategoryRepository
 import ayodong.emobilize.core.data.InMemoryScheduleRepository
 import ayodong.emobilize.core.data.InMemoryTaskRepository
 import ayodong.emobilize.core.model.Category
@@ -26,7 +26,7 @@ class CalendarFormViewModelTest {
     private val schedule = InMemoryScheduleRepository()
 
     private fun form(target: CalendarFormTarget) =
-        CalendarFormViewModel(tasks, schedule, FakeCategoryRepository(), FakeAppSettingsRepository(), target)
+        CalendarFormViewModel(tasks, schedule, InMemoryCategoryRepository(), FakeAppSettingsRepository(), target)
 
     @Test
     fun newEntryStartsAsAnEvent() {

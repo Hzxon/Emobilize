@@ -1,6 +1,6 @@
 package ayodong.emobilize.core.data.local
 
-import ayodong.emobilize.core.data.FakeCategoryRepository
+import ayodong.emobilize.core.data.InMemoryCategoryRepository
 import ayodong.emobilize.core.data.InMemoryScheduleRepository
 import ayodong.emobilize.core.data.InMemoryTaskRepository
 import ayodong.emobilize.core.domain.CategoryRepository
@@ -25,7 +25,7 @@ private fun now() = System.currentTimeMillis()
 class RoomCategoryRepository(
     private val store: LocalStore,
     firstRunLines: List<Category>,
-) : FakeCategoryRepository(store.load { lines(firstRunLines) }) {
+) : InMemoryCategoryRepository(store.load { lines(firstRunLines) }) {
 
     // Lines made on two phones must not share an id once both sync.
     override fun newId(): Long = now()
