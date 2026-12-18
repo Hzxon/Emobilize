@@ -14,8 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import ayodong.emobilize.core.ui.theme.LocalPalette
 
@@ -27,13 +25,14 @@ internal fun FabFace(progress: () -> Float, open: Boolean, tab: NavTab) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             Modifier
-                // Progress is read in layout and draw only, so the opening animation does not recompose.
-                .layout { measurable, _ ->
-                    val side = (64.dp - 10.dp * progress().coerceIn(0f, 1f)).roundToPx()
-                    val placeable = measurable.measure(Constraints.fixed(side, side))
-                    layout(side, side) { placeable.place(0, 0) }
+                .size(64.dp)
+                .graphicsLayer {
+                    val p = progress().coerceIn(0f, 1f)
+                    val scale = (64f - 10f * p) / 64f
+                    scaleX = scale
+                    scaleY = scale
+                    rotationZ = 45f * p
                 }
-                .graphicsLayer { rotationZ = 45f * progress().coerceIn(0f, 1f) }
                 .background(palette.signal)
                 .border(2.dp, palette.signalInk),
         )

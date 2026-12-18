@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +33,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
@@ -42,8 +42,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
@@ -69,12 +71,14 @@ import ayodong.emobilize.core.ui.theme.AppMetrics
 import ayodong.emobilize.core.ui.theme.LocalPalette
 import ayodong.emobilize.core.ui.theme.appStyle
 import ayodong.emobilize.core.ui.theme.menuColor
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 @Composable
 fun RadialMenu(
@@ -118,7 +122,9 @@ fun RadialMenu(
     val centerX = widthPx / 2f
     val restY = heightPx - bottomInset - restFromBottom
     val hubY = heightPx - bottomInset - hubFromBottom
-    val actions = FabAction.entries.filter { tab != NavTab.Calendar || it != FabAction.Update }
+    val actions = remember(tab) {
+        FabAction.entries.filter { tab != NavTab.Calendar || it != FabAction.Update }
+    }
 
     LaunchedEffect(menuOpen) {
         if (!menuOpen) {
@@ -127,23 +133,60 @@ fun RadialMenu(
         }
     }
 
-    val slices = dialSlices(actions, tab)
-    // While the finger drags, the needle tracks it with a stiff spring so it feels weighted but
-    // never lags behind. On release it swings to the picked slice's centre, or back to rest.
-    // Driven from a snapshot flow, not composition, so finger moves only redraw the dial.
-    val needle = remember { Animatable(0f) }
+    val slices = remember(actions, tab) { dialSlices(actions, tab) }
+    // Continuous spring physics loop driven by display frames without cancelling/restarting on
+    // every touch event, so the needle glides smoothly during drag and settles cleanly on release.
+    var needleAngle by remember { mutableFloatStateOf(0f) }
     val slicesState = rememberUpdatedState(slices)
-    LaunchedEffect(Unit) {
-        snapshotFlow { pointerAngle to highlighted }.collectLatest { (following, picked) ->
-            val target = following ?: slicesState.value.firstOrNull { it.action == picked }?.center ?: 0f
-            needle.animateTo(
-                target,
-                if (following != null) {
-                    spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessHigh)
+    LaunchedEffect(shown) {
+        if (!shown) {
+            needleAngle = 0f
+            return@LaunchedEffect
+        }
+        var position = needleAngle
+        var velocity = 0f
+        fun currentTarget(): Float =
+            pointerAngle ?: slicesState.value.firstOrNull { it.action == highlighted }?.center ?: 0f
+
+        while (true) {
+            val initialTarget = currentTarget()
+            if (pointerAngle == null && abs(initialTarget - position) < 0.05f && abs(velocity) < 0.05f) {
+                position = initialTarget
+                velocity = 0f
+                needleAngle = position
+                snapshotFlow { pointerAngle to highlighted }.first { (following, _) ->
+                    following != null || abs(currentTarget() - position) >= 0.05f
+                }
+            }
+            var lastFrameNanos = 0L
+            while (true) {
+                val frameNanos = withFrameNanos { it }
+                val dt = if (lastFrameNanos == 0L) {
+                    1f / 60f
                 } else {
-                    spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium)
-                },
-            )
+                    ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+                }
+                lastFrameNanos = frameNanos
+                val following = pointerAngle != null
+                val target = currentTarget()
+                val stiffness = if (following) Spring.StiffnessHigh else Spring.StiffnessMedium
+                val dampingRatio = if (following) 0.9f else 0.65f
+                val damping = 2f * dampingRatio * sqrt(stiffness)
+                val stepDt = dt / 4f
+                repeat(4) {
+                    val force = (target - position) * stiffness
+                    val drag = velocity * damping
+                    velocity += (force - drag) * stepDt
+                    position += velocity * stepDt
+                }
+                needleAngle = position
+                if (!following && abs(target - position) < 0.05f && abs(velocity) < 0.05f) {
+                    position = target
+                    velocity = 0f
+                    needleAngle = target
+                    break
+                }
+            }
         }
     }
 
@@ -163,11 +206,13 @@ fun RadialMenu(
         return slices.firstOrNull { pointerAngle >= it.start && pointerAngle < it.end }?.action
     }
 
-    // The finger's angle clamped to the dial's sweep, or null while it sits in the hub.
+    // The finger's angle clamped to the dial's sweep, or null while it sits in the hub or bottom dead zone.
     fun fingerAngle(position: Offset, origin: Offset): Float? {
         val distance = hypot(position.x - origin.x, position.y - origin.y)
         if (distance < innerLimit || slices.isEmpty()) return null
-        return angleOf(position, origin).coerceIn(slices.first().start, slices.last().end)
+        val raw = angleOf(position, origin)
+        if (abs(raw) > 135f) return null
+        return raw.coerceIn(slices.first().start, slices.last().end)
     }
 
     Box(
@@ -254,23 +299,37 @@ fun RadialMenu(
                     slices.drop(1).forEach { slice ->
                         drawLine(DialSeam, at(inner, slice.start), at(outer - rim, slice.start), strokeWidth = 2.dp.toPx())
                     }
-                    // Needle from the hub: follows the finger while dragging, settles on the picked
-                    // slice on release, and rests pointing straight up.
-                    val needleAngle = needle.value
-                    val tip = at(150.dp.toPx(), needleAngle)
-                    drawLine(palette.signal, at(40.dp.toPx(), needleAngle), tip, strokeWidth = 4.dp.toPx())
-                    drawPath(
-                        Path().apply {
-                            moveTo(tip.x, tip.y)
-                            at(141.dp.toPx(), needleAngle - 3f).let { lineTo(it.x, it.y) }
-                            at(141.dp.toPx(), needleAngle + 3f).let { lineTo(it.x, it.y) }
-                            close()
-                        },
-                        palette.signal,
-                    )
                     drawCircle(DialSeam, radius = 46.dp.toPx(), center = center)
                     drawCircle(DialHubRing, radius = 46.dp.toPx(), center = center, style = Stroke(width = 2.dp.toPx()))
                 }
+                // Needle on its own GPU-rotated layer with cached geometry so moving the needle does
+                // not redraw the tick marks or reallocate slice paths.
+                Spacer(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { rotationZ = needleAngle }
+                        .drawWithCache {
+                            val center = Offset(size.width / 2f, size.height / 2f)
+                            val baseY = center.y - 47.dp.toPx()
+                            val tipY = center.y - 150.dp.toPx()
+                            val arrowRadius = 141.dp.toPx()
+                            val wingRad = Math.toRadians(3.0)
+                            val halfWing = arrowRadius * sin(wingRad).toFloat()
+                            val wingY = center.y - arrowRadius * cos(wingRad).toFloat()
+                            val arrowPath = Path().apply {
+                                moveTo(center.x, tipY)
+                                lineTo(center.x - halfWing, wingY)
+                                lineTo(center.x + halfWing, wingY)
+                                close()
+                            }
+                            val strokePx = 4.dp.toPx()
+                            val needleColor = palette.signal
+                            onDrawBehind {
+                                drawLine(needleColor, Offset(center.x, baseY), Offset(center.x, tipY), strokeWidth = strokePx)
+                                drawPath(arrowPath, needleColor)
+                            }
+                        },
+                )
 
                 // Destination sign above the dial: a prompt until a slice is picked, then its name.
                 val picked = highlighted
