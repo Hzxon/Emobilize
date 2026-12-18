@@ -1,4 +1,4 @@
--- Incremental migration for existing Emobilize Supabase projects (v2 -> v3).
+-- Incremental migration for existing Emobilize Supabase projects (v3 -> v4).
 -- Adds weekly recurrence columns (days_of_week, end_date) to public.blocks.
 
 alter table public.blocks
