@@ -6,15 +6,11 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.util.Log
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import ayodong.emobilize.R
 import ayodong.emobilize.core.data.local.LocalStore
 import ayodong.emobilize.core.data.local.RoomCategoryRepository
 import ayodong.emobilize.core.data.local.RoomScheduleRepository
@@ -59,17 +55,6 @@ data class SyncState(
 }
 
 enum class SyncStatus { LocalOnly, Offline, Syncing, Failed, Pending, Synced }
-
-@Composable
-fun SyncState.label(): String = when (status) {
-    SyncStatus.LocalOnly -> stringResource(R.string.sync_label_local_only)
-    SyncStatus.Offline ->
-        if (pending > 0) pluralStringResource(R.plurals.sync_label_offline_pending, pending, pending) else stringResource(R.string.sync_label_offline_synced)
-    SyncStatus.Syncing -> stringResource(R.string.sync_label_syncing)
-    SyncStatus.Failed -> stringResource(R.string.sync_label_failed)
-    SyncStatus.Pending -> pluralStringResource(R.plurals.sync_label_pending, pending, pending)
-    SyncStatus.Synced -> stringResource(R.string.sync_label_synced)
-}
 
 /**
  * Keeps Room and Supabase in step for the signed-in user. Room stays the source of truth, so the
