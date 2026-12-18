@@ -1,7 +1,7 @@
 package ayodong.emobilize.feature.tasks
 
 import ayodong.emobilize.core.data.FakeAppSettingsRepository
-import ayodong.emobilize.core.data.FakeCategoryRepository
+import ayodong.emobilize.core.data.InMemoryCategoryRepository
 import ayodong.emobilize.core.data.InMemoryTaskRepository
 import ayodong.emobilize.core.model.FilterKey
 import ayodong.emobilize.core.model.ScheduleMode
@@ -22,7 +22,7 @@ class TasksViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val tasks = InMemoryTaskRepository()
-    private val categories = FakeCategoryRepository()
+    private val categories = InMemoryCategoryRepository()
     private val settings = FakeAppSettingsRepository()
 
     @Test

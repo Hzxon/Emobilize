@@ -36,7 +36,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import ayodong.emobilize.core.data.FakeAppSettingsRepository
-import ayodong.emobilize.core.data.FakeCategoryRepository
+import ayodong.emobilize.core.data.InMemoryCategoryRepository
 import ayodong.emobilize.core.data.InMemoryScheduleRepository
 import ayodong.emobilize.core.data.InMemoryTaskRepository
 import ayodong.emobilize.core.model.Category
@@ -263,7 +263,7 @@ private fun PreviewFrame(
 private class PreviewData {
     val tasks = InMemoryTaskRepository()
     val schedule = InMemoryScheduleRepository()
-    val categories = FakeCategoryRepository()
+    val categories = InMemoryCategoryRepository()
     val settings = FakeAppSettingsRepository()
     val saveSettings = SaveSettingsUseCase(categories, tasks, schedule, settings)
 

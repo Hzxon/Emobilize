@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -60,7 +61,7 @@ import androidx.compose.ui.unit.sp
 import ayodong.emobilize.R
 import ayodong.emobilize.core.sync.SyncManager
 import ayodong.emobilize.core.sync.SyncStatus
-import ayodong.emobilize.core.sync.label
+import ayodong.emobilize.core.sync.SyncState
 import ayodong.emobilize.core.ui.theme.monoStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -353,6 +354,17 @@ private fun TabPage(
     ) {
         if (visible || !faded) saved.SaveableStateProvider("page") { content() }
     }
+}
+
+@Composable
+internal fun SyncState.label(): String = when (status) {
+    SyncStatus.LocalOnly -> stringResource(R.string.sync_label_local_only)
+    SyncStatus.Offline ->
+        if (pending > 0) pluralStringResource(R.plurals.sync_label_offline_pending, pending, pending) else stringResource(R.string.sync_label_offline_synced)
+    SyncStatus.Syncing -> stringResource(R.string.sync_label_syncing)
+    SyncStatus.Failed -> stringResource(R.string.sync_label_failed)
+    SyncStatus.Pending -> pluralStringResource(R.plurals.sync_label_pending, pending, pending)
+    SyncStatus.Synced -> stringResource(R.string.sync_label_synced)
 }
 
 // Collects sync state here, not in the shell, so a status change redraws only this text.

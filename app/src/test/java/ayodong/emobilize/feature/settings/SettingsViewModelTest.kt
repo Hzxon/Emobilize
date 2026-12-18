@@ -1,7 +1,7 @@
 package ayodong.emobilize.feature.settings
 
 import ayodong.emobilize.core.data.FakeAppSettingsRepository
-import ayodong.emobilize.core.data.FakeCategoryRepository
+import ayodong.emobilize.core.data.InMemoryCategoryRepository
 import ayodong.emobilize.core.data.InMemoryScheduleRepository
 import ayodong.emobilize.core.data.InMemoryTaskRepository
 import ayodong.emobilize.core.model.AppSettings
@@ -19,7 +19,7 @@ class SettingsViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private val categories = FakeCategoryRepository()
+    private val categories = InMemoryCategoryRepository()
     private val tasks = InMemoryTaskRepository()
     private val schedule = InMemoryScheduleRepository()
     private val settings = FakeAppSettingsRepository()

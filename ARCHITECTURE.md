@@ -27,14 +27,27 @@ Repository (Room)              core/data/local/RoomRepositories.kt
 - Semua CRUD (tugas, blok kalender, kategori) berjalan tanpa internet. Baris yang berubah ditandai `dirty = 1`; itulah antrean perubahan.
 - Hapus bersifat lunak (`deleted = true`) agar penghapusan juga sampai ke perangkat lain.
 
+### Kenapa layar membaca state di memori
+
+Repository menyimpan salinan data di `StateFlow`. Salinan itu diisi dari Room saat aplikasi dibuka, dan setiap perubahan ditulis ke Room lewat antrean `LocalStore` (write-through). Room tetap sumber kebenaran: sync hanya membaca dan menulis Room, dan setelah setiap sync state di memori dibangun ulang dari Room (`reload()`).
+
+- Layar tetap sinkron: swipe, form, dan Undo langsung terlihat tanpa menunggu tulis disk.
+- Satu perubahan langsung terlihat di Tasks, Calendar, dan Reminders, karena semuanya membaca `StateFlow` yang sama.
+- Aturan di `InMemory*Repository` (status tugas, kode kategori yang unik, kategori yang diganti di tugas dan blok) dipakai ulang dan sudah dites tanpa Android.
+
+Alternatifnya, DAO mengembalikan `Flow<List<Row>>` dan layar mengamati Room langsung. Itu lebih ketat, tetapi setiap aksi menunggu tulis disk dan aturan di atas harus pindah ke query SQL.
+
+Risiko: kalau tulisan ke Room gagal (misalnya disk penuh), error hanya dicatat di log, dan layar tetap menampilkan perubahan itu sampai sync berikutnya memuat ulang dari Room atau aplikasi dibuka ulang.
+
 ## Sinkronisasi otomatis
 
 `SyncManager` menjalankan sync tanpa tombol manual:
 
 1. setelah login atau sesi dipulihkan,
 2. satu detik setelah rangkaian perubahan lokal (debounce),
-3. saat jaringan kembali (`ConnectivityManager.registerDefaultNetworkCallback`),
-4. setelah gagal, dicoba lagi 30 detik kemudian, lalu dua kali lipat sampai 8 menit, selama perangkat online.
+3. saat jaringan kembali (`ConnectivityManager.registerDefaultNetworkCallback`), dan sekali lagi saat Android memastikan jaringan itu bisa mengakses internet (`NET_CAPABILITY_VALIDATED`), karena sync pertama bisa gagal selagi jaringan masih diperiksa,
+4. setelah gagal, dicoba lagi 30 detik kemudian, lalu dua kali lipat sampai 8 menit, selama perangkat online,
+5. setelah gagal, WorkManager juga mengantrekan `SyncWorker` dengan syarat jaringan tersambung, jadi perubahan offline tetap terkirim walaupun aplikasi sudah ditutup sebelum percobaan ulang.
 
 Setiap sync (delta sync):
 

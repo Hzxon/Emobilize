@@ -100,7 +100,9 @@ Fitur utama:
      (tombstone, deleted = true).
    - SyncManager menyinkronkan otomatis (setelah login, setelah
      perubahan lokal, saat jaringan kembali, dan percobaan ulang
-     bertahap). Konflik: last-writer-wins per baris.
+     bertahap). Bila aplikasi sudah ditutup, WorkManager menjalankan
+     sync begitu jaringan tersambung. Konflik: last-writer-wins per
+     baris.
    - Tarik data bersifat delta menurut server_updated_at dengan paging
      keyset; tarik ulang penuh bila sync terakhir lebih dari 60 hari.
      Tombstone yang sudah tersinkron dihapus permanen setelah 60 hari.
@@ -196,3 +198,23 @@ d. TUGAS / KONTRIBUSI SPESIFIK TIAP ANGGOTA
    - Memeriksa konsistensi token desain (warna, tipografi Inter Tight,
      ShadcnRadius) dan menyusun @Preview untuk mode terang/gelap dan
      kartu terbuka/tertutup.
+
+
+e. MENJALANKAN DARI SOURCE CODE
+
+Isi local.properties di root proyek. File ini tidak masuk git.
+
+  sdk.dir=/path/ke/Android/sdk
+  supabase.url=https://<project-ref>.supabase.co
+  supabase.key=sb_publishable_...
+
+- supabase.key adalah publishable key Supabase, bukan service_role
+  key. Key ini aman dipasang di aplikasi karena row level security
+  membatasi setiap baris ke pemiliknya, dan bisa di-revoke dari
+  dashboard Supabase.
+- Tanpa supabase.url dan supabase.key, aplikasi tetap jalan tetapi
+  hanya offline: login gagal dengan pesan "Can't reach the server",
+  dan tidak ada sinkronisasi. APK yang dikumpulkan harus di-build
+  dengan kedua key ini terisi.
+- Project Supabase baru: jalankan supabase/schema.sql di SQL editor.
+  Project lama: jalankan file di supabase/migrations/ secara berurutan.
