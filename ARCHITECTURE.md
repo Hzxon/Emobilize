@@ -19,7 +19,7 @@ Repository (Room)              core/data/local/RoomRepositories.kt
 
 - Arah data satu arah: Screen memanggil fungsi ViewModel, ViewModel memanggil repository, repository mengubah state dan menulis ke Room, lalu state baru mengalir kembali ke layar lewat `StateFlow`.
 - Satu `AppContainer` (`core/di`) membuat repository sekali. Tiap fitur membuat ViewModel-nya di `feature/<x>/di`.
-- Baris Room (`TaskRow`, `BlockRow`, `CategoryRow`) juga menjadi bentuk JSON tabel Supabase (`@Serializable`, `@SerialName`). Kolom kedua sisi sama, jadi DTO terpisah hanya akan menjadi salinan (aturan `AGENTS.md`). Kolom `dirty` ditandai `@Transient` sehingga tidak pernah dikirim.
+- Baris Room (`TaskRow`, `BlockRow`, `CategoryRow`) juga menjadi bentuk JSON tabel Supabase (`@Serializable`, `@SerialName`). Kolom kedua sisi sama, jadi DTO terpisah hanya akan menjadi salinan. Kolom `dirty` ditandai `@Transient` sehingga tidak pernah dikirim.
 
 ## Offline-first
 
