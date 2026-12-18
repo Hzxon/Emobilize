@@ -31,7 +31,7 @@ Emobilize/
   AGENTS.md                            <- aturan untuk agent AI (CLAUDE.md menunjuk ke sini)
   CONTEXT.md
   DESIGN.md
-  supabase/schema.sql, supabase/migrations/   (002 delta sync dan purge, 003 hardening fungsi sync)
+  supabase/schema.sql, supabase/migrations/   (002 delta sync dan purge, 003 hardening fungsi sync, 004 jadwal mingguan)
   app/src/main/
     AndroidManifest.xml
     java/ayodong/emobilize/

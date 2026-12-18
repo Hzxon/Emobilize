@@ -20,7 +20,7 @@ import java.time.ZoneId
  * Keeps one system alarm per upcoming reminder. Whenever tasks, blocks or the Settings switch
  * change, alarms for reminders that are gone are cancelled and the rest are set again.
  * Alarms survive the app being closed; a reboot clears them, so [ReminderReceiver] calls
- * [reschedule] on boot.
+ * [reschedule] on boot and after each reminder, which sets a weekly block's next occurrence.
  */
 class ReminderScheduler(
     private val context: Context,
@@ -40,7 +40,7 @@ class ReminderScheduler(
         }
     }
 
-    /** Sets every alarm again from the current data, for when the system has cleared them (reboot). */
+    /** Sets every alarm again from the current data: after a reboot, or after a reminder fired. */
     fun reschedule() = apply(due(), force = true)
 
     private fun due(): List<Reminder> =

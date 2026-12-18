@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
@@ -152,19 +153,25 @@ internal fun MainShell(
             .background(colors.surface),
     ) {
         val cardShape = RoundedCornerShape(AppMetrics.cardRadius)
-        // Each tab draws its own header with Settings on its right. Departures draws a
-        // clock band, so its button sits unboxed at the band's full height; Route map keeps the
-        // outlined square.
+        // Each tab draws its own header with these two buttons on its right. Departures draws a
+        // clock band, so its buttons sit unboxed at the band's full height; Route map keeps the
+        // outlined squares.
+        val openReminders = {
+            menuOpen = false
+            navController.navigate(AppRoute.Reminders) { launchSingleTop = true }
+        }
         val openSettings = {
             menuOpen = false
             navController.navigate(AppRoute.Settings) { launchSingleTop = true }
         }
         val headerActions: @Composable () -> Unit = {
             SyncBadge(container.sync)
+            HeaderButton(Icons.Outlined.Notifications, stringResource(R.string.header_reminders), onBoard = false, onClick = openReminders)
             HeaderButton(Icons.Outlined.Settings, stringResource(R.string.header_settings), onBoard = false, onClick = openSettings)
         }
         val boardHeaderActions: @Composable () -> Unit = {
             SyncBadge(container.sync)
+            HeaderButton(Icons.Outlined.Notifications, stringResource(R.string.header_reminders), onBoard = true, onClick = openReminders)
             HeaderButton(Icons.Outlined.Settings, stringResource(R.string.header_settings), onBoard = true, onClick = openSettings)
         }
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
