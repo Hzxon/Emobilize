@@ -39,10 +39,11 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/notif_board_rule" />
+        android:background="@color/notif_board_rule"
+        android:contentDescription="@null" />
 
     <LinearLayout
         android:layout_width="match_parent"
