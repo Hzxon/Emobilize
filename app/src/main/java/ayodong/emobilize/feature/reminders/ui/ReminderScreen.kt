@@ -177,11 +177,15 @@ internal fun reminderItems(
             val item = ReminderItem("task-${task.id}", task.name, reminderDueLabel(task, now), overdue, task.id)
             Triple(if (overdue) 0 else 1, deadlineRank(task, today), item)
         }
-    val upcoming = upcomingReminders(TaskBoard(emptyList(), emptySet(), emptySet()), blocks, now).mapTo(HashSet()) { it.id }
-    val fromBlocks = blocks.flatMap { (date, list) ->
-        list.filter { it.id in upcoming }.map { block ->
-            val rank = ChronoUnit.DAYS.between(today, date).toInt() * 24 * 60 + (block.start * 60f).roundToInt()
-            Triple(1, rank, ReminderItem("block-${block.id}", block.title, blockDueLabel(date, block, now), false, null))
+    val upcoming = upcomingReminders(TaskBoard(emptyList(), emptySet(), emptySet()), blocks, now)
+        .associateBy { it.id }
+    val fromBlocks = blocks.flatMap { (_, list) ->
+        list.mapNotNull { block ->
+            val reminder = upcoming[block.id] ?: return@mapNotNull null
+            val lead = block.reminder.lead ?: return@mapNotNull null
+            val dueDate = reminder.at.plus(lead).toLocalDate()
+            val rank = ChronoUnit.DAYS.between(today, dueDate).toInt() * 24 * 60 + (block.start * 60f).roundToInt()
+            Triple(1, rank, ReminderItem("block-${block.id}", block.title, blockDueLabel(dueDate, block, now), false, null))
         }
     }
     return (fromTasks + fromBlocks).sortedWith(compareBy({ it.first }, { it.second })).map { it.third }

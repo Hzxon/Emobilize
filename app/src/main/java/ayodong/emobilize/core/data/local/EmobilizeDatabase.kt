@@ -74,6 +74,11 @@ data class BlockRow(
     @SerialName("end_hour") val end: Float,
     @SerialName("category_id") val categoryId: Long,
     val reminder: String,
+    @ColumnInfo(defaultValue = "")
+    @SerialName("days_of_week")
+    val daysOfWeek: String = "",
+    @SerialName("end_date")
+    val endDate: String? = null,
     @SerialName("updated_at") override val updatedAt: Long,
     @ColumnInfo(defaultValue = "0")
     @SerialName("server_updated_at")
@@ -215,7 +220,7 @@ interface RowDao {
     }
 }
 
-@Database(entities = [TaskRow::class, BlockRow::class, CategoryRow::class], version = 2)
+@Database(entities = [TaskRow::class, BlockRow::class, CategoryRow::class], version = 3)
 abstract class EmobilizeDatabase : RoomDatabase() {
     abstract fun rows(): RowDao
 
@@ -231,9 +236,16 @@ abstract class EmobilizeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `blocks` ADD COLUMN `daysOfWeek` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `blocks` ADD COLUMN `endDate` TEXT")
+            }
+        }
+
         fun open(context: Context): EmobilizeDatabase =
             Room.databaseBuilder(context, EmobilizeDatabase::class.java, "emobilize.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

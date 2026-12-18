@@ -100,7 +100,7 @@ fun TaskDetailScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(palette.board.copy(alpha = 0.96f))
+            .background(palette.board)
             .clickable(interactionSource = scrimSource, indication = null, onClick = onBack),
     ) {
         Column(

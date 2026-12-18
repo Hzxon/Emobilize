@@ -16,6 +16,7 @@ import ayodong.emobilize.core.model.formatInputTime
 import ayodong.emobilize.core.model.inputToHours
 import ayodong.emobilize.core.model.isoDate
 import ayodong.emobilize.core.model.rangeIsValid
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 // Editable form state shared by the Tasks forms (add, edit) and the Calendar form.
@@ -37,8 +38,28 @@ class TaskDraft {
     var eventEndTime by mutableStateOf<String?>(null)
     var minutes by mutableStateOf("")
     var description by mutableStateOf("")
+    var daysOfWeek by mutableStateOf<Set<DayOfWeek>>(emptySet())
+    var scheduleEndDate by mutableStateOf("")
 
     fun rangeValid(): Boolean = rangeIsValid(startDate, startTime, endDate, endTime)
+
+    fun scheduleDaysError(): String? = if (daysOfWeek.isEmpty()) "Choose at least one day" else null
+
+    fun scheduleTimeError(): String? =
+        if (startTime.isBlank() || endTime.isBlank() || inputToHours(endTime) <= inputToHours(startTime)) {
+            "End time must be after start time"
+        } else {
+            null
+        }
+
+    fun scheduleDateError(): String? {
+        val start = runCatching { LocalDate.parse(startDate) }.getOrNull() ?: return "Choose a start date"
+        if (scheduleEndDate.isBlank()) return null
+        val end = runCatching { LocalDate.parse(scheduleEndDate) }.getOrNull() ?: return "Choose a valid end date"
+        return if (end.isBefore(start)) "End date must be on or after start date" else null
+    }
+
+    fun regularScheduleError(): String? = scheduleDaysError() ?: scheduleTimeError() ?: scheduleDateError()
 
     fun titleError(): Int? = if (name.isBlank()) R.string.form_error_title else null
 
@@ -67,7 +88,7 @@ class TaskDraft {
         return when (eventType) {
             EventType.Event -> date.isNotBlank() && eventTimeError() == null
             EventType.Task -> canSubmitTask()
-            EventType.RegularSchedule -> rangeValid()
+            EventType.RegularSchedule -> regularScheduleError() == null
         }
     }
 
@@ -98,6 +119,8 @@ class TaskDraft {
         reminder = ReminderOption.None
         minutes = ""
         description = ""
+        daysOfWeek = setOf(day.dayOfWeek)
+        scheduleEndDate = ""
     }
 
     fun toTask(id: Long): Task {
@@ -155,5 +178,7 @@ class TaskDraft {
         end = inputToHours(endTime),
         category = category ?: fallbackCategory,
         reminder = reminder,
+        daysOfWeek = daysOfWeek,
+        endDate = scheduleEndDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     )
 }

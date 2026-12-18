@@ -96,11 +96,18 @@ internal fun DateField(
     modifier: Modifier = Modifier,
     minIso: String? = null,
     valid: Boolean = true,
+    allowClear: Boolean = false,
+    placeholder: String = "Date",
+    allowPast: Boolean = false,
 ) {
     val palette = LocalPalette.current
     var open by remember { mutableStateOf(false) }
     val today = LocalDate.now()
-    val minDate = minIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today
+    val minDate = when {
+        minIso != null -> runCatching { LocalDate.parse(minIso) }.getOrNull() ?: today
+        allowPast -> null
+        else -> today
+    }
     Box(
         modifier
             .height(44.dp)
@@ -112,18 +119,19 @@ internal fun DateField(
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            text = value.ifBlank { stringResource(R.string.common_date) },
+            text = value.ifBlank { placeholder },
             style = appStyle(13.sp, FontWeight.SemiBold),
             color = if (value.isBlank()) palette.textMuted else palette.text,
             maxLines = 1,
         )
     }
     if (open) {
-        val initial = runCatching { LocalDate.parse(value) }.getOrDefault(today)
+        val initial = runCatching { LocalDate.parse(value) }.getOrDefault(minDate ?: today)
         val state = rememberDatePickerState(
             initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    if (minDate == null) return true
                     val date = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
                     return !date.isBefore(minDate)
                 }
@@ -139,7 +147,17 @@ internal fun DateField(
                     open = false
                 }) { Text(stringResource(R.string.common_ok)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_cancel)) } },
+            dismissButton = {
+                Row {
+                    if (allowClear && value.isNotBlank()) {
+                        TextButton(onClick = {
+                            onValue("")
+                            open = false
+                        }) { Text("Clear") }
+                    }
+                    TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_cancel)) }
+                }
+            },
         ) {
             DatePicker(state = state)
         }
